@@ -1,10 +1,12 @@
 import { BottomNav, TopNav } from "./AppShell.js";
 import type { PageProps } from "./App.js";
+import { ConnectionActions } from "./ConnectionActions.js";
 
 export default function UserPage({
   currentUser: user,
   currentPath = "",
   person,
+  relationship,
 }: PageProps) {
   if (!person) return null;
   const details = [
@@ -43,6 +45,15 @@ export default function UserPage({
                   {person.age !== undefined ? `, ${person.age}` : ""}
                 </h1>
               </div>
+              {relationship && (
+                <div className="profile-connect">
+                  <ConnectionActions
+                    person={relationship}
+                    hasProfile={relationship.hasProfile}
+                    returnTo={`/users/${encodeURIComponent(person.username)}`}
+                  />
+                </div>
+              )}
               {person.bio !== undefined && (
                 <section className="profile-section">
                   <h2 className="finder-bond-label">ABOUT</h2>

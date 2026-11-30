@@ -2140,6 +2140,10 @@ a.finder-all-filters { text-decoration: none; }
 
   .profile-connect { align-self: stretch; }
 
+  .profile-connect .finder-btn { width: 100%; }
+
+  .match-actions .connection-request-actions { flex: 1; }
+
   .profile-details { grid-template-columns: 1fr 1fr; }
 
   .threads-new { display: none; }
@@ -2618,6 +2622,8 @@ a.finder-all-filters { text-decoration: none; }
   color: var(--join-muted);
   font-size: 14px;
   line-height: 1.5;
+}
+
 /* ---------- Live student discovery and connections ---------- */
 .discovery-main { max-width: 1100px; }
 .discovery-profile-prompt { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px; background: var(--join-mint); border-radius: 18px; }
@@ -2627,23 +2633,34 @@ a.finder-all-filters { text-decoration: none; }
 .discovery-search { display: grid; gap: 8px; }
 .discovery-search label { font-size: 13px; font-weight: 600; }
 .discovery-search-controls { display: flex; align-items: center; gap: 10px; }
-.discovery-search input { width: 100%; min-width: 0; height: 48px; padding: 0 18px; border: 1px solid var(--join-line); border-radius: 100px; color: var(--join-ink); background: white; font: inherit; font-size: 14px; }
-.discovery-search input:focus-visible, .friends-search:focus-within { outline: 2px solid var(--join-green); outline-offset: 3px; }
+.discovery-search-field { position: relative; display: block; flex: 1; min-width: 0; }
+.discovery-search-icon { position: absolute; top: 50%; left: 18px; width: 18px; height: 18px; transform: translateY(-50%); fill: none; stroke: var(--join-muted); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.discovery-search input { box-sizing: border-box; width: 100%; min-width: 0; height: 48px; padding: 0 18px 0 46px; border: 1px solid var(--join-line); border-radius: 100px; color: var(--join-ink); background: white; font: inherit; font-size: 15px; box-shadow: 0 1px 2px rgb(14 66 49 / 4%); transition: border-color .15s, box-shadow .15s; }
+.discovery-search input::placeholder { color: var(--join-muted); opacity: 1; }
+.discovery-search input:hover { border-color: #c9d2c7; }
+.discovery-search input:focus { border-color: var(--join-green); box-shadow: 0 0 0 4px rgb(7 85 62 / 12%); outline: none; }
+.discovery-search .finder-btn { flex-shrink: 0; }
+.friends-search:focus-within { outline: 2px solid var(--join-green); outline-offset: 3px; }
 .discovery-clear { font-size: 14px; font-weight: 600; }
 .discovery-results-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .discovery-results-heading h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
 .discovery-results-heading a { flex-shrink: 0; font-size: 13px; font-weight: 600; }
-.discovery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 18px; }
-.discovery-card { display: flex; flex-direction: column; gap: 15px; min-width: 0; padding: 24px; background: white; border: 1px solid var(--join-line); border-radius: 20px; }
+.discovery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 18px; }
+.discovery-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 22px; background: white; border: 1px solid var(--join-line); border-radius: 20px; box-shadow: 0 6px 24px rgb(14 66 49 / 4%); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.discovery-card:hover { border-color: #c9d2c7; box-shadow: 0 10px 30px rgb(14 66 49 / 9%); transform: translateY(-2px); }
 .discovery-identity { display: flex; align-items: center; gap: 14px; }
 .discovery-identity > div { min-width: 0; }
-.discovery-identity h3 { margin: 0 0 3px; font-size: 20px; letter-spacing: -.4px; overflow-wrap: anywhere; }
-.discovery-identity p { margin: 0; color: var(--join-muted); font-size: 13px; }
-.discovery-avatar { display: block; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-.person-avatar-placeholder { display: grid; place-items: center; color: var(--join-green); background: var(--join-mint); font-size: 22px; font-weight: 700; }
-.discovery-major { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.discovery-bio { margin: 0; color: var(--join-muted); font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
-.discovery-card-actions { margin-top: auto; padding-top: 8px; }
+.discovery-identity h3 { margin: 0 0 4px; font-size: 18px; letter-spacing: -.3px; line-height: 1.25; overflow-wrap: anywhere; }
+.discovery-identity h3 a { color: var(--join-ink); text-decoration: none; }
+.discovery-identity h3 a:hover { color: var(--join-green); text-decoration: underline; }
+.discovery-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--join-muted); font-size: 13px; }
+.discovery-avatar { display: block; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex-shrink: 0; box-shadow: 0 0 0 3px white, 0 0 0 4px var(--join-line); }
+.person-avatar-placeholder { display: grid; place-items: center; color: var(--join-green); background: var(--join-mint); font-size: 20px; font-weight: 700; letter-spacing: .5px; }
+.discovery-major { align-self: flex-start; max-width: 100%; margin: 0; padding: 5px 12px; border-radius: 100px; color: var(--join-green); background: var(--join-mint); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.discovery-bio { display: -webkit-box; margin: 0; overflow: hidden; color: var(--join-muted); font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+.discovery-card-actions { margin-top: auto; padding-top: 14px; border-top: 1px solid #eef1ec; }
+.discovery-card-actions .finder-btn { height: 42px; font-size: 14px; }
+.discovery-card-actions .friend-pending { display: flex; align-items: center; justify-content: center; height: 42px; }
 .discovery-card-actions > form > .finder-btn { width: 100%; }
 .discovery-card-actions > .finder-btn { width: 100%; padding: 0 12px; }
 .connection-request-actions { display: grid; gap: 8px; }
@@ -2671,9 +2688,19 @@ a.finder-all-filters { text-decoration: none; }
 
 @media (max-width: 500px) {
   .discovery-search-controls { flex-wrap: wrap; }
-  .discovery-search input { flex-basis: 100%; }
-  .discovery-search .finder-btn { height: 42px; }
+  .discovery-search-field { flex-basis: 100%; }
+  .discovery-search .finder-btn { flex: 1; height: 44px; }
   .discovery-results-heading { flex-wrap: wrap; gap: 8px; }
   .discovery-card { padding: 20px; }
   .discovery-profile-prompt .finder-btn { width: 100%; }
+}
+
+/* Friend Finder with real students */
+.finder-connect-form { display: contents; }
+.finder-card-img.person-avatar-placeholder { font-size: 72px; letter-spacing: -3px; }
+.finder-main > .profile-saved-notice { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .discovery-card, .discovery-search input { transition: none; }
+  .discovery-card:hover { transform: none; }
 }

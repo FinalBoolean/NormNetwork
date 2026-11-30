@@ -24,6 +24,7 @@ export function reactPages(clientScript?: string): RequestHandler {
 
         profile: data.profile,
         person: data.person,
+        relationship: data.relationship,
         discovery: data.discovery,
         connections: data.connections,
         editingProfile: data.editingProfile,
@@ -31,6 +32,7 @@ export function reactPages(clientScript?: string): RequestHandler {
         studyProfile: data.studyProfile,
         gamingProfile: data.gamingProfile,
         datingPreferences: data.datingPreferences,
+        finder: data.finder,
         studyFinder: data.studyFinder,
         gamingFinder: data.gamingFinder,
         values: data.values,

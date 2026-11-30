@@ -29,8 +29,16 @@ const limits = {
   gender: 20,
   major: 255,
   bio: 2000,
+  pronouns: 30,
   profile_picture: 2048,
 } as const;
+
+const optionalFields = ["bio", "profile_picture", "pronouns"] as const;
+type OptionalField = (typeof optionalFields)[number];
+
+function isOptionalField(field: keyof typeof limits): field is OptionalField {
+  return (optionalFields as readonly string[]).includes(field);
+}
 
 export function validateProfile(body: unknown, partial = false) {
   const errors: Record<string, string> = {};
@@ -44,7 +52,7 @@ export function validateProfile(body: unknown, partial = false) {
   const input = body as Record<string, unknown>;
   for (const field of Object.keys(limits) as (keyof typeof limits)[]) {
     if (partial && !Object.hasOwn(input, field)) continue;
-    const optional = field === "bio" || field === "profile_picture";
+    const optional = isOptionalField(field);
     const raw = input[field];
     if (optional && (raw === undefined || raw === null || raw === "")) {
       values[field] = null;
@@ -95,8 +103,7 @@ export function validateProfile(body: unknown, partial = false) {
         continue;
       }
     }
-    if (field === "bio" || field === "profile_picture")
-      values[field] = value || null;
+    if (optional) values[field] = value || null;
     else values[field] = value;
   }
   if (!partial || Object.hasOwn(input, "age")) {

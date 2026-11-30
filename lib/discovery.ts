@@ -1,7 +1,7 @@
 import type { Request } from "express";
 import type { ExpressionBuilder, Kysely } from "kysely";
 import type { Database } from "../db/types.js";
-import type { DiscoveryPerson } from "../src/discovery.js";
+import type { ConnectionTarget, DiscoveryPerson } from "../src/discovery.js";
 import { HttpError } from "../middleware/errors.js";
 import { PHOTO_URL } from "./profile-photo.js";
 import {
@@ -26,10 +26,14 @@ export function positiveId(value: unknown, label = "Profile ID") {
   return number;
 }
 
+// Only these local pages may receive a form redirect, including their
+// search/filter/page state and an optional #anchor back to the card. Usernames
+// follow USERNAME_PATTERN in lib/validation.ts, so they never contain "/".
+const RETURN_PATH =
+  /^\/(discover|friends|finder\/(friends|study|gaming)|users\/[A-Za-z0-9_.]{3,30})(\?[^\r\n#\\]*)?(#[A-Za-z][\w-]*)?$/;
+
 export function returnPath(value: unknown, fallback: string) {
-  if (typeof value !== "string") return fallback;
-  // Only these local pages may receive a form redirect, including search/page state.
-  if (/^\/(discover|friends)(\?[^\r\n#\\]*)?$/.test(value)) return value;
+  if (typeof value === "string" && RETURN_PATH.test(value)) return value;
   return fallback;
 }
 
@@ -71,7 +75,15 @@ export function profilePhotoUrl(profileId: number, profilePicture: string | null
   return null;
 }
 
-export async function relationships(db: Kysely<Database>, profileId: number) {
+type Relations = {
+  friends: Selectable<Database["friends"]>[];
+  requests: Selectable<Database["friend_request"]>[];
+};
+
+const NO_RELATIONS: Relations = { friends: [], requests: [] };
+
+/** The viewer's friendships and pending requests, in either direction. */
+export async function relationships(db: Kysely<Database>, profileId: number): Promise<Relations> {
   const friends = await db.selectFrom("friends").selectAll()
     .where((eb) => eb.or([eb("profile_a_id", "=", profileId), eb("profile_b_id", "=", profileId)]))
     .execute();
@@ -82,20 +94,43 @@ export async function relationships(db: Kysely<Database>, profileId: number) {
   return { friends, requests };
 }
 
-type Relations = Awaited<ReturnType<typeof relationships>>;
-
-export function connectionTo(
-  otherId: number,
-  profileId: number | undefined,
-  relations: Relations = { friends: [], requests: [] },
-): Pick<DiscoveryPerson, "connection" | "requestId"> {
+/** Where the viewer stands with another student, from the viewer's relationships(). */
+export function connectionWith(
+  relations: Relations,
+  viewerProfileId: number | undefined,
+  otherProfileId: number,
+): Pick<ConnectionTarget, "connection" | "requestId"> {
   const friend = relations.friends.some((row) =>
-    row.profile_a_id === otherId || row.profile_b_id === otherId);
+    row.profile_a_id === otherProfileId || row.profile_b_id === otherProfileId);
+  if (friend) return { connection: "friends", requestId: null };
   const request = relations.requests.find((row) =>
-    row.sender_id === otherId || row.receiver_id === otherId);
+    row.sender_id === otherProfileId || row.receiver_id === otherProfileId);
+  if (!request) return { connection: "none", requestId: null };
+  return { connection: request.sender_id === viewerProfileId ? "sent" : "incoming", requestId: request.id };
+}
+
+/**
+ * Loads the viewer's relationships once, for labeling every student on a page
+ * with Connect, Request sent, Accept/Decline, or Connected.
+ */
+export async function viewerConnections(db: Kysely<Database>, userId: number) {
+  const me = await ownProfile(db, userId);
+  const relations = me ? await relationships(db, me.id) : NO_RELATIONS;
   return {
-    connection: friend ? "friends" : request ? request.sender_id === profileId ? "sent" : "incoming" : "none",
-    requestId: !friend && request ? request.id : null,
+    hasProfile: !!me,
+    with: (otherProfileId: number) => connectionWith(relations, me?.id, otherProfileId),
+  };
+}
+
+export function presentPerson(
+  person: PersonRow,
+  profileId?: number,
+  relations: Relations = NO_RELATIONS,
+): DiscoveryPerson {
+  return {
+    ...person,
+    profilePicture: profilePhotoUrl(person.profileId, person.profilePicture),
+    ...connectionWith(relations, profileId, person.profileId),
   };
 }
 
