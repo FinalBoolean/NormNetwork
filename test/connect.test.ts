@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { AddressInfo } from "node:net";
+import { NO_MIGRATIONS } from "kysely/migration";
+import { createApp } from "../app.js";
+import { createMigrator } from "../db/migrator.js";
 import { returnPath } from "../lib/discovery.js";
+import { orderedPair } from "../lib/friends.js";
+import { createSession, SESSION_COOKIE } from "../lib/sessions.js";
+import type { GamingMatch } from "../src/gaming-finder.js";
+import type { StudyMatch } from "../src/study-finder.js";
+import { createTestDatabase } from "./helpers/db.js";
 
 test("Connect only redirects back to pages that show a Connect control", () => {
   for (const path of [
@@ -26,4 +35,163 @@ test("Connect only redirects back to pages that show a Connect control", () => {
     undefined,
     ["/discover"],
   ]) assert.equal(returnPath(path, "/fallback"), "/fallback", String(path));
+});
+
+test("Connect works from finder cards", async (t) => {
+  const db = createTestDatabase();
+  const migrator = createMigrator(db);
+  const migration = await migrator.migrateToLatest();
+  if (migration.error) throw migration.error;
+  const server = createApp({ db }).listen(0);
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const base = `http://localhost:${(server.address() as AddressInfo).port}`;
+
+  /** A campus-visible student who is on both the Study and Gaming finders. */
+  async function student(username: string, { profile = true } = {}) {
+    const user = await db.insertInto("users").values({
+      username, email: `${username}@charlotte.edu`, password_hash: "unused-in-this-test",
+    }).returningAll().executeTakeFirstOrThrow();
+    const saved = profile ? await db.insertInto("profiles").values({
+      user_id: user.id, age: 20, class: "Junior", gender: "Other",
+      major: "Computer Science", bio: `${username} bio`, visibility: "campus",
+    }).returningAll().executeTakeFirstOrThrow() : null;
+    if (saved) {
+      await db.insertInto("study_finder").values({
+        user_id: user.id, subject: "Algorithms", course: "ITSC 3155",
+        additional_info: null, availability: null, meeting_place: null,
+      }).execute();
+      await db.insertInto("gaming_finder").values({
+        user_id: user.id, games: "Valorant", platforms: "PC", rank: null,
+        main_character: null, main_role: null, play_style: null, voice_chat: null, availability: null,
+      }).execute();
+      await db.insertInto("companion_types")
+        .values([{ user_id: user.id, type: "study" }, { user_id: user.id, type: "gaming" }]).execute();
+    }
+    const { token } = await createSession(db, user.id);
+    return { user, profile: saved, cookie: `${SESSION_COOKIE}=${token}` };
+  }
+
+  // A newcomer first, so profile IDs differ from user IDs.
+  const newcomer = await student("connect_newcomer", { profile: false });
+  const viewer = await student("connect_viewer");
+  const maya = await student("connect_maya");
+  const jordan = await student("connect_jordan");
+  const friend = await student("connect_friend");
+  assert.notEqual(maya.user.id, maya.profile!.id);
+
+  const [a, b] = orderedPair(viewer.profile!.id, friend.profile!.id);
+  await db.insertInto("friends").values({ profile_a_id: a, profile_b_id: b }).execute();
+  // Jordan already asked the viewer.
+  const incoming = await db.insertInto("friend_request")
+    .values({ sender_id: jordan.profile!.id, receiver_id: viewer.profile!.id })
+    .returningAll().executeTakeFirstOrThrow();
+
+  async function page(path: string, cookie = viewer.cookie) {
+    const res = await fetch(base + path, { redirect: "manual", headers: { cookie, accept: "text/html" } });
+    assert.equal(res.status, 200, path);
+    return res.text();
+  }
+  async function json<T>(path: string, cookie = viewer.cookie): Promise<T> {
+    const res = await fetch(base + path, { headers: { cookie, accept: "application/json" } });
+    assert.equal(res.status, 200, path);
+    return res.json() as Promise<T>;
+  }
+  /** Submits a form the way a browser does, without following the redirect. */
+  function submit(action: string, returnTo: string, cookie = viewer.cookie) {
+    return fetch(base + action, {
+      method: "POST", redirect: "manual",
+      headers: { cookie, accept: "text/html,application/xhtml+xml" },
+      body: new URLSearchParams({ returnTo }),
+    });
+  }
+  /** One card's markup, from its id to the end of the article. */
+  function card(html: string, id: string) {
+    const start = html.indexOf(`id="${id}"`);
+    assert.ok(start >= 0, id);
+    return html.slice(start, html.indexOf("</article>", start));
+  }
+  const unescape = (value: string) => value.replaceAll("&amp;", "&");
+  function connectForm(markup: string) {
+    const action = markup.match(/<form[^>]*action="(\/friends\/requests\/\d+)"/)?.[1];
+    const returnTo = markup.match(/name="returnTo" value="([^"]*)"/)?.[1];
+    assert.ok(action && returnTo, "Connect form");
+    return { action, returnTo: unescape(returnTo) };
+  }
+
+  try {
+    await t.test("Study finder cards show where you stand with each student", async () => {
+      const { results } = await json<{ results: StudyMatch[] }>("/finder/study");
+      const byName = new Map(results.map((match) => [match.username, match]));
+      assert.deepEqual(
+        [...byName.values()].map(({ username, profile_id, connection, request_id }) =>
+          ({ username, profile_id, connection, request_id })),
+        [
+          { username: "connect_friend", profile_id: friend.profile!.id, connection: "friends", request_id: null },
+          { username: "connect_jordan", profile_id: jordan.profile!.id, connection: "incoming", request_id: incoming.id },
+          { username: "connect_maya", profile_id: maya.profile!.id, connection: "none", request_id: null },
+        ],
+      );
+
+      const html = await page("/finder/study");
+      assert.match(card(html, `study-buddy-${friend.user.id}-card`), /Connected/);
+      const jordanCard = card(html, `study-buddy-${jordan.user.id}-card`);
+      assert.match(jordanCard, /Wants to connect with you/);
+      assert.match(jordanCard, new RegExp(`action="/friends/requests/${incoming.id}/accept"`));
+      // Uses Discover's route with the student's profile ID, never their account ID.
+      const form = connectForm(card(html, `study-buddy-${maya.user.id}-card`));
+      assert.equal(form.action, `/friends/requests/${maya.profile!.id}`);
+      assert.equal(form.returnTo, `/finder/study#study-buddy-${maya.user.id}-card`);
+      assert.doesNotMatch(html, /name="receiver_id"/);
+    });
+
+    await t.test("Connect on a Study finder card comes back to the same filtered page and card", async () => {
+      const path = "/finder/study?q=Algorithms&course=ITSC+3155";
+      const form = connectForm(card(await page(path), `study-buddy-${maya.user.id}-card`));
+      assert.equal(form.returnTo, `${path}#study-buddy-${maya.user.id}-card`);
+      const sent = await submit(form.action, form.returnTo);
+      assert.equal(sent.status, 303);
+      assert.equal(sent.headers.get("location"), form.returnTo);
+
+      const after = card(await page(path), `study-buddy-${maya.user.id}-card`);
+      assert.match(after, /Request sent/);
+      assert.doesNotMatch(after, /<form/);
+      const stored = await db.selectFrom("friend_request").selectAll()
+        .where("sender_id", "=", viewer.profile!.id).where("receiver_id", "=", maya.profile!.id)
+        .executeTakeFirstOrThrow();
+      assert.equal(stored.status, "pending");
+    });
+
+    await t.test("Accepting from a Gaming finder card comes back to that card as Connected", async () => {
+      const path = "/finder/gaming?game=Valorant";
+      const id = `gaming-partner-${jordan.user.id}-card`;
+      const before = card(await page(path), id);
+      const returnTo = unescape(before.match(/name="returnTo" value="([^"]*)"/)![1]);
+      assert.equal(returnTo, `${path}#${id}`);
+      const accepted = await submit(`/friends/requests/${incoming.id}/accept`, returnTo);
+      assert.equal(accepted.status, 303);
+      assert.equal(accepted.headers.get("location"), returnTo);
+      assert.match(card(await page(path), id), /Connected/);
+
+      const { results } = await json<{ results: GamingMatch[] }>("/finder/gaming");
+      const statuses = Object.fromEntries(results.map((match) => [match.username, match.connection]));
+      assert.deepEqual(statuses, { connect_friend: "friends", connect_jordan: "friends", connect_maya: "sent" });
+      // The other side sees the request the viewer sent from the Study finder.
+      const mayaView = await json<{ results: GamingMatch[] }>("/finder/gaming", maya.cookie);
+      assert.equal(mayaView.results.find((match) => match.username === "connect_viewer")!.connection, "incoming");
+    });
+
+    await t.test("students without a profile are pointed to /profile instead of a Connect form", async () => {
+      for (const path of ["/finder/study", "/finder/gaming"]) {
+        const html = await page(path, newcomer.cookie);
+        assert.match(html, /href="\/profile">Create profile to connect</, path);
+        assert.doesNotMatch(html, /action="\/friends\/requests/, path);
+      }
+    });
+
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    const rollback = await migrator.migrateTo(NO_MIGRATIONS);
+    await db.destroy();
+    if (rollback.error) throw rollback.error;
+  }
 });

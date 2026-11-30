@@ -7,6 +7,7 @@ import {
 } from "../src/gaming-finder.js";
 import { LIST_SEPARATOR, likePattern } from "./finder-query.js";
 import { PHOTO_URL } from "./profile-photo.js";
+import { ownProfile, viewerConnections } from "./discovery.js";
 
 // Gaming Partner Finder queries. Tables: gaming_finder, profiles, users,
 // companion_types, profile_photos
@@ -48,9 +49,12 @@ const overlap = (column: "gf.games" | "gf.platforms", mine: string[]) =>
     select unnest(string_to_array(lower(${mine.join(LIST_SEPARATOR)}::text), ${LIST_SEPARATOR}))
   ))`;
 
-/** The looking student's own games and platforms, and whether others can find them. */
+/**
+ * The looking student's own games and platforms, whether others can find
+ * them, and whether they have the main profile that Connect needs.
+ */
 export async function gamingFinderViewer(db: Db, userId: number) {
-  const [mine, gamingOn] = await Promise.all([
+  const [mine, gamingOn, profile] = await Promise.all([
     db
       .selectFrom("gaming_finder")
       .select(["games", "platforms"])
@@ -62,11 +66,13 @@ export async function gamingFinderViewer(db: Db, userId: number) {
       .where("user_id", "=", userId)
       .where("type", "=", "gaming")
       .executeTakeFirst(),
+    ownProfile(db, userId),
   ]);
   return {
     myGames: splitList(mine?.games),
     myPlatforms: splitList(mine?.platforms),
     discoverable: Boolean(mine && gamingOn),
+    hasProfile: Boolean(profile),
   };
 }
 
@@ -79,7 +85,8 @@ export async function gamingFinderViewer(db: Db, userId: number) {
  *   when they play, major, and username
  *
  * Students who share the most games with the looking student come first, then
- * the most platforms, then alphabetically by username.
+ * the most platforms, then alphabetically by username. Each match carries the
+ * same Connect state as Discover (friends, request sent or received, or none).
  */
 export async function findGamingPartners(
   db: Db,
@@ -106,6 +113,7 @@ export async function findGamingPartners(
     .leftJoin("profile_photos as ph", "ph.profile_id", "p.id")
     .select([
       "gf.user_id",
+      "p.id as profile_id",
       "u.username",
       "p.class",
       "p.major",
@@ -144,19 +152,23 @@ export async function findGamingPartners(
     );
   }
 
-  const rows = await query
-    .orderBy(overlap("gf.games", myGames), "desc")
-    .orderBy(overlap("gf.platforms", myPlatforms), "desc")
-    .orderBy(sql`lower(u.username)`)
-    .limit(pageSize + 1)
-    .offset((Math.max(page, 1) - 1) * pageSize)
-    .execute();
+  const [rows, connections] = await Promise.all([
+    query
+      .orderBy(overlap("gf.games", myGames), "desc")
+      .orderBy(overlap("gf.platforms", myPlatforms), "desc")
+      .orderBy(sql`lower(u.username)`)
+      .limit(pageSize + 1)
+      .offset((Math.max(page, 1) - 1) * pageSize)
+      .execute(),
+    viewerConnections(db, userId),
+  ]);
 
   const myGameSet = new Set(myGames.map((name) => name.toLowerCase()));
   const myPlatformSet = new Set(myPlatforms);
   const matches = rows.slice(0, pageSize).map((row): GamingMatch => {
     const games = splitList(row.games);
     const platforms = splitList(row.platforms);
+    const { connection, requestId } = connections.with(row.profile_id);
     return {
       user_id: row.user_id,
       username: row.username,
@@ -178,6 +190,9 @@ export async function findGamingPartners(
         row.profile_picture === PHOTO_URL && row.photo_profile_id !== null
           ? gamingPhotoUrl(row.user_id)
           : null,
+      profile_id: row.profile_id,
+      connection,
+      request_id: requestId,
     };
   });
   return { matches, hasMore: rows.length > pageSize };

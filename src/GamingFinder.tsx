@@ -6,6 +6,7 @@ import {
   TopNav,
   type SessionUser,
 } from "./AppShell.js";
+import { ConnectionActions } from "./ConnectionActions.js";
 import { PLATFORMS } from "./companions.js";
 import {
   GAMING_SEARCH_MAX,
@@ -31,6 +32,7 @@ const NO_RESULTS: GamingFinderData = {
   myGames: [],
   myPlatforms: [],
   discoverable: false,
+  hasProfile: false,
 };
 
 const plural = (count: number, word: string) =>
@@ -54,7 +56,16 @@ function Tags({ label, items }: { label: string; items: string[] }) {
   );
 }
 
-function GamingPartnerCard({ match }: { match: GamingMatch }) {
+function GamingPartnerCard({
+  match,
+  hasProfile,
+  listHref,
+}: {
+  match: GamingMatch;
+  hasProfile: boolean;
+  /** This page of results, so Connect comes back to it. */
+  listHref: string;
+}) {
   const sharedGames = match.shared_games;
   const otherGames = match.games.filter((game) => !sharedGames.includes(game));
   const plays = [match.main_role, match.main_character, match.play_style].filter(
@@ -64,9 +75,10 @@ function GamingPartnerCard({ match }: { match: GamingMatch }) {
     .filter(Boolean)
     .join(" · ");
   const headingId = `gaming-partner-${match.user_id}`;
+  const cardId = `${headingId}-card`;
 
   return (
-    <article className="match-card" aria-labelledby={headingId}>
+    <article className="match-card" id={cardId} aria-labelledby={headingId}>
       <div className="match-photo">
         {match.photo ? (
           <img
@@ -140,6 +152,18 @@ function GamingPartnerCard({ match }: { match: GamingMatch }) {
         </div>
 
         <div className="match-actions">
+          <div className="finder-action-row">
+            <ConnectionActions
+              person={{
+                profileId: match.profile_id,
+                username: match.username,
+                connection: match.connection,
+                requestId: match.request_id,
+              }}
+              hasProfile={hasProfile}
+              returnTo={`${listHref}#${cardId}`}
+            />
+          </div>
           <p className="finder-note">
             <Icon src="/assets/finder/shield-note.svg" />
             Good vibes only. Be a teammate you’d want to play with.
@@ -156,8 +180,9 @@ export default function GamingFinderPage({
   gamingFinder = NO_RESULTS,
   errors = {},
 }: GamingFinderProps) {
-  const { matches, q, game, platform, page, hasMore, myGames, discoverable } =
+  const { matches, q, game, platform, page, hasMore, myGames, discoverable, hasProfile } =
     gamingFinder;
+  const listHref = gamingFinderHref({ q, game, platform, page });
   const filtered = Boolean(q || game || platform);
   const gameChips =
     game && !myGames.some((name) => name.toLowerCase() === game.toLowerCase())
@@ -271,7 +296,12 @@ export default function GamingFinderPage({
           {matches.length ? (
             <div className="match-list">
               {matches.map((match) => (
-                <GamingPartnerCard key={match.user_id} match={match} />
+                <GamingPartnerCard
+                  key={match.user_id}
+                  match={match}
+                  hasProfile={hasProfile}
+                  listHref={listHref}
+                />
               ))}
             </div>
           ) : (
