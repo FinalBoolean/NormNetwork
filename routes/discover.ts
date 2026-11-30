@@ -3,7 +3,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
 import { PHOTO_URL } from "../lib/profile-photo.js";
 import {
-  connectionTo, discoveryContext, ownProfile, peopleQuery, positiveId, presentPerson,
+  connectionWith, discoveryContext, ownProfile, peopleQuery, positiveId, presentPerson,
   relationships, sharedBioMatches, wantsJson,
 } from "../lib/discovery.js";
 import { hiddenFromOthers, LISTED_VISIBILITIES, viewerFor } from "../lib/profile-privacy.js";
@@ -41,10 +41,12 @@ discoverRouter.get("/", async (req, res) => {
   }
   const rows = await selection.orderBy("profiles.id", "asc")
     .limit(pageSize + 1).offset((page - 1) * pageSize).execute();
-  const relations = profile ? await relationships(db, profile.id) : undefined;
+  const relations = profile
+    ? await relationships(db, profile.id)
+    : { friends: [], requests: [] };
   const discovery: DiscoveryData = {
     people: rows.slice(0, pageSize).map((person) =>
-      presentPerson(person, viewer, connectionTo(person.id, profile?.id, relations))),
+      presentPerson(person, viewer, connectionWith(relations, profile?.id, person.id))),
     query, page, hasNext: rows.length > pageSize, hasProfile: !!profile,
     hiddenFromOthers: hidden,
   };

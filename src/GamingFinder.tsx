@@ -33,6 +33,7 @@ const NO_RESULTS: GamingFinderData = {
   myGames: [],
   myPlatforms: [],
   discoverable: false,
+  hiddenFromOthers: null,
   hasProfile: false,
 };
 
@@ -181,8 +182,18 @@ export default function GamingFinderPage({
   gamingFinder = NO_RESULTS,
   errors = {},
 }: GamingFinderProps) {
-  const { matches, q, game, platform, page, hasMore, myGames, discoverable, hasProfile } =
-    gamingFinder;
+  const {
+    matches,
+    q,
+    game,
+    platform,
+    page,
+    hasMore,
+    myGames,
+    discoverable,
+    hiddenFromOthers,
+    hasProfile,
+  } = gamingFinder;
   const listHref = gamingFinderHref({ q, game, platform, page });
   const filtered = Boolean(q || game || platform);
   const gameChips =

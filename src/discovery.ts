@@ -1,3 +1,5 @@
+import type { HiddenReason } from "./profile.js";
+
 /** Where the viewer stands with another student. */
 export type ConnectionStatus = "none" | "sent" | "incoming" | "friends";
 
@@ -20,10 +22,14 @@ export interface Relationship extends ConnectionTarget {
 }
 
 export interface DiscoveryPerson extends ConnectionTarget {
-  age: number;
-  class: string;
-  major: string;
-  bio: string | null;
+  /** False for "Only me" or paused profiles: only the username is shared, and /users/:username is closed. */
+  profileOpen: boolean;
+  class?: string;
+  major?: string;
+  /** Omitted when the student doesn't share it with this viewer. */
+  age?: number;
+  /** Omitted when the student doesn't share it with this viewer. */
+  bio?: string | null;
   profilePicture: string | null;
 }
 

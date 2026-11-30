@@ -7,6 +7,12 @@ import {
 } from "../src/gaming-finder.js";
 import { LIST_SEPARATOR, likePattern } from "./finder-query.js";
 import { PHOTO_URL } from "./profile-photo.js";
+import {
+  bioSharedWith,
+  hiddenFromOthers,
+  LISTED_VISIBILITIES,
+  viewerFor,
+} from "./profile-privacy.js";
 import { ownProfile, viewerConnections } from "./discovery.js";
 
 // Gaming Partner Finder queries. Tables: gaming_finder, profiles, users,
@@ -57,7 +63,7 @@ const overlap = (column: "gf.games" | "gf.platforms", mine: string[]) =>
  * them, and whether they have the main profile that Connect needs.
  */
 export async function gamingFinderViewer(db: Db, userId: number) {
-  const [mine, gamingOn, profile] = await Promise.all([
+  const [mine, gamingOn, profile, hidden] = await Promise.all([
     db
       .selectFrom("gaming_finder")
       .select(["games", "platforms"])
@@ -70,12 +76,14 @@ export async function gamingFinderViewer(db: Db, userId: number) {
       .where("type", "=", "gaming")
       .executeTakeFirst(),
     ownProfile(db, userId),
+    hiddenFromOthers(db, userId),
   ]);
   return {
     myGames: splitList(mine?.games),
     myPlatforms: splitList(mine?.platforms),
-    discoverable: Boolean(mine && gamingOn),
+    discoverable: Boolean(mine && gamingOn && !hidden),
     hasProfile: Boolean(profile),
+    hiddenFromOthers: hidden,
   };
 }
 
@@ -161,7 +169,7 @@ export async function findGamingPartners(
     );
   }
 
-  const [rows, connections] = await Promise.all([
+  const [rows, viewer, connections] = await Promise.all([
     query
       .orderBy(overlap("gf.games", myGames), "desc")
       .orderBy(overlap("gf.platforms", myPlatforms), "desc")
@@ -169,6 +177,7 @@ export async function findGamingPartners(
       .limit(pageSize + 1)
       .offset((Math.max(page, 1) - 1) * pageSize)
       .execute(),
+    viewerFor(db, userId),
     viewerConnections(db, userId),
   ]);
 

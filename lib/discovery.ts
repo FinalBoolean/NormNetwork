@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import type { ExpressionBuilder, Kysely } from "kysely";
+import type { ExpressionBuilder, Kysely, Selectable } from "kysely";
 import type { Database } from "../db/types.js";
 import type { ConnectionTarget, DiscoveryPerson } from "../src/discovery.js";
 import { HttpError } from "../middleware/errors.js";
@@ -120,18 +120,6 @@ export async function viewerConnections(db: Kysely<Database>, userId: number) {
   return {
     hasProfile: !!me,
     with: (otherProfileId: number) => connectionWith(relations, me?.id, otherProfileId),
-  };
-}
-
-export function presentPerson(
-  person: PersonRow,
-  profileId?: number,
-  relations: Relations = NO_RELATIONS,
-): DiscoveryPerson {
-  return {
-    ...person,
-    profilePicture: profilePhotoUrl(person.profileId, person.profilePicture),
-    ...connectionWith(relations, profileId, person.profileId),
   };
 }
 

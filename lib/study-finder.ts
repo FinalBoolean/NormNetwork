@@ -8,6 +8,12 @@ import {
 import { normalizeCourseCode } from "./companion-validation.js";
 import { LIST_SEPARATOR as COURSE_SEPARATOR, likePattern } from "./finder-query.js";
 import { PHOTO_URL } from "./profile-photo.js";
+import {
+  bioSharedWith,
+  hiddenFromOthers,
+  LISTED_VISIBILITIES,
+  viewerFor,
+} from "./profile-privacy.js";
 import { ownProfile, viewerConnections } from "./discovery.js";
 
 // Study Buddy Finder queries. Tables: study_finder, profiles, users,
@@ -45,7 +51,7 @@ const hasCourse = (code: string) =>
  * whether they have the main profile that Connect needs.
  */
 export async function studyFinderViewer(db: Db, userId: number) {
-  const [mine, studyOn, profile] = await Promise.all([
+  const [mine, studyOn, profile, hidden] = await Promise.all([
     db
       .selectFrom("study_finder")
       .select("course")
@@ -58,11 +64,13 @@ export async function studyFinderViewer(db: Db, userId: number) {
       .where("type", "=", "study")
       .executeTakeFirst(),
     ownProfile(db, userId),
+    hiddenFromOthers(db, userId),
   ]);
   return {
     myCourses: splitList(mine?.course),
-    discoverable: Boolean(mine && studyOn),
+    discoverable: Boolean(mine && studyOn && !hidden),
     hasProfile: Boolean(profile),
+    hiddenFromOthers: hidden,
   };
 }
 
@@ -147,13 +155,14 @@ export async function findStudyBuddies(
     );
   }
 
-  const [rows, connections] = await Promise.all([
+  const [rows, viewer, connections] = await Promise.all([
     query
       .orderBy(sharedCount, "desc")
       .orderBy(sql`lower(u.username)`)
       .limit(pageSize + 1)
       .offset((Math.max(page, 1) - 1) * pageSize)
       .execute(),
+    viewerFor(db, userId),
     viewerConnections(db, userId),
   ]);
 

@@ -30,6 +30,7 @@ const NO_RESULTS: StudyFinderData = {
   hasMore: false,
   myCourses: [],
   discoverable: false,
+  hiddenFromOthers: null,
   hasProfile: false,
 };
 
@@ -178,8 +179,17 @@ export default function StudyFinderPage({
   studyFinder = NO_RESULTS,
   errors = {},
 }: StudyFinderProps) {
-  const { matches, q, course, page, hasMore, myCourses, discoverable, hasProfile } =
-    studyFinder;
+  const {
+    matches,
+    q,
+    course,
+    page,
+    hasMore,
+    myCourses,
+    discoverable,
+    hiddenFromOthers,
+    hasProfile,
+  } = studyFinder;
   const listHref = studyFinderHref({ q, course, page });
   const filtered = Boolean(q || course);
   const chipCourses =

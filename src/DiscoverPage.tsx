@@ -121,8 +121,12 @@ export default function DiscoverPage({
                       </h3>
                       <p className="discovery-meta">
                         <span>{person.class}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{person.age}</span>
+                        {person.age !== undefined && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{person.age}</span>
+                          </>
+                        )}
                       </p>
                     </div>
                   </div>
