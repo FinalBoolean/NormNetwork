@@ -88,7 +88,8 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 - **Kysely**
 - **Docker Compose for local PostgreSQL**
 - **Node's test runner + PGLite for local testing**
-- **GitHub Actions for automated tests against PostgreSQL**
+- **GitHub Actions for automated tests against PostgreSQL, and deploys to Render**
+- **Render for hosting (web service + managed PostgreSQL)**
 ## Database
 The database has thirteen tables, created by the 17 migrations in `migrations/`:
 | Table | Purpose |
@@ -115,3 +116,6 @@ or the privacy columns migration 017 added to `profiles`.
 ```bash
 git clone https://github.com/FinalBoolean/NormNetwork.git
 cd NormNetwork
+
+## Deployment
+The app deploys to Render (Node web service and managed PostgreSQL 17) from `render.yaml`. Every push to `main` is built and tested by GitHub Actions, and deployed only if the tests pass; migrations run automatically on deploy. See [DEPLOYMENT.md](DEPLOYMENT.md) for the one-time setup, required secrets, and why Render was chosen over Vercel.

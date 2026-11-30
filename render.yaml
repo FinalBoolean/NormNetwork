@@ -1,0 +1,40 @@
+# Render Blueprint: one Node web service plus a managed PostgreSQL 17 database.
+# In Render: New > Blueprint > pick this repo. See DEPLOYMENT.md.
+services:
+  - type: web
+    name: normnetwork
+    runtime: node
+    plan: free
+    region: virginia # must match the database region below
+    # Dev dependencies (Vite, TypeScript) are needed to build, and NODE_ENV=production
+    # would otherwise make npm skip them.
+    buildCommand: npm ci --include=dev && npm run build
+    # Apply pending migrations, then start. Render's preDeployCommand only works on
+    # paid instances, so migrations run at startup to also work on the free plan.
+    startCommand: npm run db:migrate && npm start
+    healthCheckPath: /health
+    # Deploys are triggered by GitHub Actions (.github/workflows/deploy.yml) after
+    # the build and tests pass, not by Render on every push.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: ALLOWED_EMAIL_DOMAINS
+        value: charlotte.edu,uncc.edu
+      - key: DATABASE_URL
+        fromDatabase:
+          name: normnetwork-db
+          property: connectionString
+
+databases:
+  - name: normnetwork-db
+    databaseName: normnetwork
+    user: normnetwork
+    # Free Render Postgres expires 30 days after creation. Switch to basic-256mb
+    # (or higher) before real users sign up so data is kept and backed up.
+    plan: free
+    region: virginia
+    postgresMajorVersion: "17"
+    ipAllowList: [] # reachable only from Render services, not the public internet
