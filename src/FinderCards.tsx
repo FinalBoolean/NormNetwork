@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { FinderCandidate, FinderData } from "./finder.js";
 
 export const EMPTY_FINDER: FinderData = {
@@ -43,41 +43,6 @@ export function CandidatePhoto({ candidate }: { candidate: FinderCandidate }) {
     >
       {candidate.username.slice(0, 2).toUpperCase()}
     </span>
-  );
-}
-
-/** Sends a friend request and comes back to this finder with a notice. */
-export function ConnectButton({
-  candidate,
-  hasProfile,
-  returnTo,
-  className = "finder-btn finder-btn-primary",
-  children,
-}: {
-  candidate: FinderCandidate;
-  hasProfile: boolean;
-  returnTo: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  if (!hasProfile)
-    return (
-      <a className={className} href="/profile" aria-label="Create your profile to connect">
-        {children}
-      </a>
-    );
-  return (
-    <form method="post" action="/friends/requests" className="finder-connect-form">
-      <input type="hidden" name="receiver_id" value={candidate.profileId} />
-      <input type="hidden" name="returnTo" value={`${returnTo}?sent=1`} />
-      <button
-        type="submit"
-        className={className}
-        aria-label={`Connect with ${candidate.username}`}
-      >
-        {children}
-      </button>
-    </form>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BottomNav, TopNav, type SessionUser } from "./AppShell.js";
-import { ConnectionActions, PersonAvatar } from "./DiscoverPage.js";
+import { PersonAvatar } from "./DiscoverPage.js";
+import { ConnectionActions } from "./ConnectionActions.js";
 import type { ConnectionsData, DiscoveryPerson } from "./discovery.js";
 
 type FriendsPageProps = {

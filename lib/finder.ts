@@ -6,7 +6,7 @@ import {
   type FinderCandidate,
   type FinderData,
 } from "../src/finder.js";
-import { ownProfile, relationships } from "./discovery.js";
+import { connectionWith, ownProfile, relationships } from "./discovery.js";
 import { presentProfile, type ProfileRecord } from "./profile-privacy.js";
 
 type Db = Kysely<Database>;
@@ -27,12 +27,10 @@ export async function findCandidates(
   viewerUserId: number,
 ): Promise<FinderData> {
   const me = await ownProfile(db, viewerUserId);
+  const relations = me ? await relationships(db, me.id) : { friends: [], requests: [] };
   const excluded = new Set<number>();
-  if (me) {
-    const { friends, requests } = await relationships(db, me.id);
-    for (const row of friends) excluded.add(row.profile_a_id).add(row.profile_b_id);
-    for (const row of requests) excluded.add(row.sender_id).add(row.receiver_id);
-  }
+  for (const row of relations.friends) excluded.add(row.profile_a_id).add(row.profile_b_id);
+  for (const row of relations.requests) excluded.add(row.sender_id).add(row.receiver_id);
 
   let query = db
     .selectFrom("profiles")
@@ -95,6 +93,9 @@ export async function findCandidates(
       kind: "friends",
       profileId: row.id,
       username: person.username,
+      // Always "none" while friends and pending requests are left out above,
+      // but the card follows the same rules as Discover if that changes.
+      ...connectionWith(relations, me?.id, row.id),
       class: person.class,
       major: person.major,
       profilePicture: person.profile_picture,

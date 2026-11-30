@@ -7,6 +7,7 @@ import {
   type SessionUser,
 } from "./AppShell.js";
 import type { DiscoveryData, DiscoveryPerson } from "./discovery.js";
+import { ConnectionActions } from "./ConnectionActions.js";
 
 type DiscoverPageProps = {
   currentUser?: SessionUser | null;
@@ -35,55 +36,6 @@ export function PersonAvatar({
     <span className={`${className} person-avatar-placeholder`} aria-hidden="true">
       {person.username.slice(0, 2).toUpperCase()}
     </span>
-  );
-}
-
-export function ConnectionActions({
-  person,
-  hasProfile,
-  returnTo,
-}: {
-  person: DiscoveryPerson;
-  hasProfile: boolean;
-  returnTo: string;
-}) {
-  if (!hasProfile) {
-    return <a className="finder-btn finder-btn-secondary" href="/profile">Create profile to connect</a>;
-  }
-  if (person.connection === "friends") {
-    return <span className="friend-pending">Connected</span>;
-  }
-  if (person.connection === "sent") {
-    return <span className="friend-pending">Request sent</span>;
-  }
-  if (person.connection === "incoming" && person.requestId !== null) {
-    return (
-      <div className="connection-request-actions">
-        <p className="connection-request-label">Wants to connect with you</p>
-        <div className="friend-actions">
-          {(["accept", "decline"] as const).map((action) => (
-            <form key={action} method="post" action={`/friends/requests/${person.requestId}/${action}`}>
-              <input type="hidden" name="returnTo" value={returnTo} />
-              <button
-                type="submit"
-                className={`finder-btn finder-btn-${action === "accept" ? "primary" : "secondary"}`}
-                aria-label={`${action === "accept" ? "Accept" : "Decline"} request from ${person.username}`}
-              >
-                {action === "accept" ? "Accept" : "Decline"}
-              </button>
-            </form>
-          ))}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <form method="post" action={`/friends/requests/${person.profileId}`}>
-      <input type="hidden" name="returnTo" value={returnTo} />
-      <button type="submit" className="finder-btn finder-btn-primary" aria-label={`Connect with ${person.username}`}>
-        Connect
-      </button>
-    </form>
   );
 }
 
