@@ -101,6 +101,7 @@ function invalid(
     "gender",
     "major",
     "bio",
+    "pronouns",
     "profile_picture",
     "visibility",
     "show_age",
