@@ -58,6 +58,11 @@ const NOTICES: Record<string, Record<string, string>> = {
     study: "Study partner profile saved.",
     gaming: "Gaming partner profile saved.",
     dating: "Dating preferences saved.",
+    paused: "Profile paused. Nobody else can find you until you resume it.",
+    resumed: "Welcome back. Your profile is visible again.",
+  },
+  deleted: {
+    "1": "Your profile was deleted. Your account is still here if you want to start fresh.",
   },
   removed: {
     study: "Study partner profile removed.",
@@ -263,6 +268,49 @@ async function updateProfile(req: Request, res: Response) {
 }
 profilesRouter.patch("/", updateProfile);
 profilesRouter.post("/edit", updateProfile);
+
+// Pausing hides the profile from every other student and keeps every setting.
+async function setPaused(req: Request, res: Response, paused: boolean) {
+  const { db, userId } = context(req);
+  const profile = await db
+    .updateTable("profiles")
+    .set({ paused })
+    .where("user_id", "=", userId)
+    .returning("paused")
+    .executeTakeFirst();
+  if (!profile) throw new HttpError(404, "Profile not found");
+  if (wantsJson(req)) return res.json({ paused: profile.paused });
+  res.redirect(303, `/profile?saved=${paused ? "paused" : "resumed"}`);
+}
+profilesRouter.post("/pause", (req, res) => setPaused(req, res, true));
+profilesRouter.post("/resume", (req, res) => setPaused(req, res, false));
+
+// HTML form version of DELETE /profile. Typing your username confirms it.
+profilesRouter.post("/delete", async (req, res) => {
+  const { db, userId } = context(req);
+  const existing = await db
+    .selectFrom("profiles")
+    .selectAll()
+    .where("user_id", "=", userId)
+    .executeTakeFirst();
+  if (!existing) throw new HttpError(404, "Profile not found");
+  const username = req.user!.username;
+  const typed = submitted(req.body?.confirm)?.trim() ?? "";
+  if (typed.toLowerCase() !== username.toLowerCase()) {
+    res.status(400);
+    return renderProfile(
+      res,
+      existing,
+      false,
+      undefined,
+      { delete: `Type your username, ${username}, to delete your profile.` },
+      undefined,
+      await companionData(db, userId),
+    );
+  }
+  await db.deleteFrom("profiles").where("user_id", "=", userId).execute();
+  res.redirect(303, "/profile?deleted=1");
+});
 
 profilesRouter.delete("/", async (req, res) => {
   const { db, userId } = context(req);

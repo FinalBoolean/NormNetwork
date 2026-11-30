@@ -1,9 +1,12 @@
 import type { Request } from "express";
-import type { Kysely, Selectable } from "kysely";
+import type { ExpressionBuilder, Kysely, Selectable } from "kysely";
 import type { Database } from "../db/types.js";
 import type { ConnectionTarget, DiscoveryPerson } from "../src/discovery.js";
 import { HttpError } from "../middleware/errors.js";
 import { PHOTO_URL } from "./profile-photo.js";
+import {
+  LISTED_VISIBILITIES, sharedWith, type PrivacySettings, type Viewer,
+} from "./profile-privacy.js";
 
 export function discoveryContext(req: Request) {
   if (!req.user) throw new HttpError(401, "You need to log in first.");
@@ -37,16 +40,30 @@ export function returnPath(value: unknown, fallback: string) {
 export const ownProfile = (db: Kysely<Database>, userId: number) =>
   db.selectFrom("profiles").select("id").where("user_id", "=", userId).executeTakeFirst();
 
+/** Columns of another student needed to show them on Discover or the Friends page. */
+export const PERSON_COLUMNS = [
+  "users.username", "profiles.user_id", "profiles.age", "profiles.class", "profiles.major",
+  "profiles.bio", "profiles.profile_picture", "profiles.visibility", "profiles.show_age",
+  "profiles.show_gender", "profiles.show_bio", "profiles.paused",
+] as const;
+
+export type PersonRecord = PrivacySettings & {
+  username: string;
+  age: number;
+  class: string;
+  major: string;
+  bio: string | null;
+  profile_picture: string | null;
+};
+
+/** Other students who can be found: "Only me" and paused profiles never appear. */
 export function peopleQuery(db: Kysely<Database>) {
   return db.selectFrom("profiles")
     .innerJoin("users", "users.id", "profiles.user_id")
-    .select([
-      "profiles.id as profileId", "users.username", "profiles.age", "profiles.class",
-      "profiles.major", "profiles.bio", "profiles.profile_picture as profilePicture",
-    ]);
+    .select(["profiles.id", ...PERSON_COLUMNS])
+    .where("profiles.visibility", "in", LISTED_VISIBILITIES)
+    .where("profiles.paused", "=", false);
 }
-
-type PersonRow = Awaited<ReturnType<ReturnType<typeof peopleQuery>["execute"]>>[number];
 
 export function profilePhotoUrl(profileId: number, profilePicture: string | null) {
   if (profilePicture === PHOTO_URL) return `/discover/${profileId}/photo`;
@@ -106,14 +123,45 @@ export async function viewerConnections(db: Kysely<Database>, userId: number) {
   };
 }
 
+/**
+ * A student as this viewer may see them. An "Only me" or paused profile still
+ * shows its username, so pending requests and friendships can be answered,
+ * but nothing else.
+ */
 export function presentPerson(
-  person: PersonRow,
-  profileId?: number,
-  relations: Relations = NO_RELATIONS,
+  person: PersonRecord,
+  viewer: Viewer,
+  connection: Pick<DiscoveryPerson, "connection" | "requestId">,
 ): DiscoveryPerson {
+  const shared = sharedWith(person, viewer);
+  const base = { profileId: person.id, username: person.username, ...connection };
+  if (!shared) return { ...base, profileOpen: false, profilePicture: null };
   return {
-    ...person,
-    profilePicture: profilePhotoUrl(person.profileId, person.profilePicture),
-    ...connectionWith(relations, profileId, person.profileId),
+    ...base,
+    profileOpen: true,
+    class: person.class,
+    major: person.major,
+    ...(shared.hidden.includes("age") ? {} : { age: person.age }),
+    ...(shared.hidden.includes("bio") ? {} : { bio: person.bio }),
+    profilePicture: profilePhotoUrl(person.id, person.profile_picture),
   };
+}
+
+/**
+ * Matches bios only where this viewer is allowed to read them, so searching
+ * can't reveal a hidden bio.
+ */
+export function sharedBioMatches(pattern: string, viewer: Viewer) {
+  const friendIds = [...viewer.friendProfileIds];
+  return (eb: ExpressionBuilder<Database, "profiles" | "users">) =>
+    eb.and([
+      eb("profiles.bio", "ilike", pattern),
+      eb("profiles.show_bio", "=", true),
+      eb.or([
+        eb("profiles.visibility", "=", "campus"),
+        ...(friendIds.length
+          ? [eb.and([eb("profiles.visibility", "=", "friends"), eb("profiles.id", "in", friendIds)])]
+          : []),
+      ]),
+    ]);
 }

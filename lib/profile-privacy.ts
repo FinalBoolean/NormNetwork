@@ -3,13 +3,23 @@ import type { Database } from "../db/types.js";
 import { PHOTO_URL } from "./profile-photo.js";
 import type {
   HiddenField,
+  HiddenReason,
   ProfileVisibility,
   PublicProfile,
 } from "../src/profile.js";
 
-export interface ProfileRecord {
+/** The columns that decide what other students may see of a profile. */
+export interface PrivacySettings {
   id: number;
   user_id: number;
+  visibility: string;
+  show_age: boolean;
+  show_gender: boolean;
+  show_bio: boolean;
+  paused: boolean;
+}
+
+export interface ProfileRecord extends PrivacySettings {
   username: string;
   profile_picture: string | null;
   bio: string | null;
@@ -17,10 +27,11 @@ export interface ProfileRecord {
   class: string;
   gender: string;
   major: string;
-  visibility: string;
-  show_age: boolean;
-  show_gender: boolean;
-  show_bio: boolean;
+}
+
+export interface Viewer {
+  userId: number;
+  friendProfileIds: ReadonlySet<number>;
 }
 
 function visibilityOf(value: string): ProfileVisibility {
@@ -30,7 +41,7 @@ function visibilityOf(value: string): ProfileVisibility {
   return "private";
 }
 
-function publicPhoto(profile: ProfileRecord) {
+function publicPhoto(profile: Pick<ProfileRecord, "username" | "profile_picture">) {
   const picture = profile.profile_picture;
   if (!picture) return null;
   if (picture === PHOTO_URL)
@@ -50,17 +61,17 @@ function publicPhoto(profile: ProfileRecord) {
 }
 
 /**
- * Profile another signed-in student is allowed to see.
- * Returns null when the profile is private to that student.
- * The owner always receives every field.
+ * What of a profile the viewer may see, or null when the profile is private
+ * or paused for them. Every page that shows another student must go through
+ * this. The owner always sees every field.
  */
-export function presentProfile(
-  profile: ProfileRecord,
-  viewer: { userId: number; friendProfileIds: ReadonlySet<number> },
-): PublicProfile | null {
+export function sharedWith(
+  profile: PrivacySettings,
+  viewer: Viewer,
+): { friendsOnly: boolean; hidden: HiddenField[] } | null {
   const isOwner = profile.user_id === viewer.userId;
   const visibility = visibilityOf(profile.visibility);
-  if (!isOwner && visibility === "private") return null;
+  if (!isOwner && (visibility === "private" || profile.paused)) return null;
 
   const friendsOnly =
     !isOwner && visibility === "friends" && !viewer.friendProfileIds.has(profile.id);
@@ -68,6 +79,20 @@ export function presentProfile(
   if (!isOwner && (friendsOnly || !profile.show_age)) hidden.push("age");
   if (!isOwner && (friendsOnly || !profile.show_gender)) hidden.push("gender");
   if (!isOwner && (friendsOnly || !profile.show_bio)) hidden.push("bio");
+  return { friendsOnly, hidden };
+}
+
+/**
+ * Profile another signed-in student is allowed to see.
+ * Returns null when the profile is private to that student.
+ */
+export function presentProfile(
+  profile: ProfileRecord,
+  viewer: Viewer,
+): PublicProfile | null {
+  const shared = sharedWith(profile, viewer);
+  if (!shared) return null;
+  const { friendsOnly, hidden } = shared;
 
   const person: PublicProfile = {
     username: profile.username,
@@ -96,6 +121,7 @@ const PROFILE_COLUMNS = [
   "profiles.show_age",
   "profiles.show_gender",
   "profiles.show_bio",
+  "profiles.paused",
   "users.username",
 ] as const;
 
@@ -141,6 +167,34 @@ export async function friendProfileIds(db: Kysely<Database>, userId: number) {
   return ids;
 }
 
+export async function viewerFor(db: Kysely<Database>, userId: number): Promise<Viewer> {
+  return { userId, friendProfileIds: await friendProfileIds(db, userId) };
+}
+
+/** Visibilities that let other students find a profile at all. */
+export const LISTED_VISIBILITIES = ["campus", "friends"] as const;
+
+/** Why nobody can find the student's own profile, or null when others can. */
+export async function hiddenFromOthers(
+  db: Kysely<Database>,
+  userId: number,
+): Promise<HiddenReason> {
+  const own = await db
+    .selectFrom("profiles")
+    .select(["visibility", "paused"])
+    .where("user_id", "=", userId)
+    .executeTakeFirst();
+  if (!own) return null;
+  if (own.paused) return "paused";
+  return visibilityOf(own.visibility) === "private" ? "private" : null;
+}
+
+/** The viewer may read this bio: shared by the owner, and the profile isn't limited to friends they aren't. */
+export function bioSharedWith(profile: PrivacySettings, viewer: Viewer) {
+  const shared = sharedWith(profile, viewer);
+  return !!shared && !shared.hidden.includes("bio");
+}
+
 /** Other students' profiles the viewer may open, already filtered by privacy. */
 export async function visibleProfiles(
   db: Kysely<Database>,
@@ -149,11 +203,12 @@ export async function visibleProfiles(
 ) {
   const rows = await profileRecords(db)
     .where("profiles.user_id", "!=", userId)
-    .where("profiles.visibility", "in", ["campus", "friends"])
+    .where("profiles.visibility", "in", LISTED_VISIBILITIES)
+    .where("profiles.paused", "=", false)
     .orderBy("profiles.id", "asc")
     .limit(limit)
     .execute();
-  const viewer = { userId, friendProfileIds: await friendProfileIds(db, userId) };
+  const viewer = await viewerFor(db, userId);
   return rows
     .map((row) => presentProfile(row, viewer))
     .filter((person): person is PublicProfile => person !== null);

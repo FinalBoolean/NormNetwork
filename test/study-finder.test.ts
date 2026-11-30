@@ -57,6 +57,7 @@ test("study buddy finder", async (t) => {
         gender: "Woman",
         major,
         bio,
+        visibility: "campus",
         profile_picture:
           photo === "uploaded"
             ? PHOTO_URL

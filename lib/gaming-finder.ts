@@ -7,6 +7,12 @@ import {
 } from "../src/gaming-finder.js";
 import { LIST_SEPARATOR, likePattern } from "./finder-query.js";
 import { PHOTO_URL } from "./profile-photo.js";
+import {
+  bioSharedWith,
+  hiddenFromOthers,
+  LISTED_VISIBILITIES,
+  viewerFor,
+} from "./profile-privacy.js";
 import { ownProfile, viewerConnections } from "./discovery.js";
 
 // Gaming Partner Finder queries. Tables: gaming_finder, profiles, users,
@@ -20,8 +26,9 @@ export const gamingPhotoUrl = (userId: number) =>
 
 /**
  * Students who can be found on the Gaming Partner Finder: they have a main
- * profile and a gaming partner profile, and Gaming partners is turned on.
- * A paused gaming profile (turned off on /profile/companions) stays hidden.
+ * profile that isn't "Only me" or paused and a gaming partner profile, and Gaming
+ * partners is turned on. A paused gaming profile (turned off on
+ * /profile/companions) stays hidden.
  */
 function discoverableGamers(db: Db) {
   return db
@@ -30,7 +37,9 @@ function discoverableGamers(db: Db) {
     .innerJoin("users as u", "u.id", "gf.user_id")
     .innerJoin("companion_types as ct", (join) =>
       join.onRef("ct.user_id", "=", "gf.user_id").on("ct.type", "=", "gaming"),
-    );
+    )
+    .where("p.visibility", "in", LISTED_VISIBILITIES)
+    .where("p.paused", "=", false);
 }
 
 /** True when the student plays this game. Game names match in any letter case. */
@@ -54,7 +63,7 @@ const overlap = (column: "gf.games" | "gf.platforms", mine: string[]) =>
  * them, and whether they have the main profile that Connect needs.
  */
 export async function gamingFinderViewer(db: Db, userId: number) {
-  const [mine, gamingOn, profile] = await Promise.all([
+  const [mine, gamingOn, profile, hidden] = await Promise.all([
     db
       .selectFrom("gaming_finder")
       .select(["games", "platforms"])
@@ -67,12 +76,14 @@ export async function gamingFinderViewer(db: Db, userId: number) {
       .where("type", "=", "gaming")
       .executeTakeFirst(),
     ownProfile(db, userId),
+    hiddenFromOthers(db, userId),
   ]);
   return {
     myGames: splitList(mine?.games),
     myPlatforms: splitList(mine?.platforms),
-    discoverable: Boolean(mine && gamingOn),
+    discoverable: Boolean(mine && gamingOn && !hidden),
     hasProfile: Boolean(profile),
+    hiddenFromOthers: hidden,
   };
 }
 
@@ -115,6 +126,12 @@ export async function findGamingPartners(
       "gf.user_id",
       "p.id as profile_id",
       "u.username",
+      "p.id",
+      "p.visibility",
+      "p.show_age",
+      "p.show_gender",
+      "p.show_bio",
+      "p.paused",
       "p.class",
       "p.major",
       "p.bio",
@@ -152,7 +169,7 @@ export async function findGamingPartners(
     );
   }
 
-  const [rows, connections] = await Promise.all([
+  const [rows, viewer, connections] = await Promise.all([
     query
       .orderBy(overlap("gf.games", myGames), "desc")
       .orderBy(overlap("gf.platforms", myPlatforms), "desc")
@@ -160,6 +177,7 @@ export async function findGamingPartners(
       .limit(pageSize + 1)
       .offset((Math.max(page, 1) - 1) * pageSize)
       .execute(),
+    viewerFor(db, userId),
     viewerConnections(db, userId),
   ]);
 
@@ -174,7 +192,7 @@ export async function findGamingPartners(
       username: row.username,
       class: row.class,
       major: row.major,
-      bio: row.bio,
+      bio: bioSharedWith(row, viewer) ? row.bio : null,
       games,
       shared_games: games.filter((name) => myGameSet.has(name.toLowerCase())),
       platforms,

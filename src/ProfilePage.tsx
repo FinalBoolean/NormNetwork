@@ -69,6 +69,83 @@ function hiddenDetailSummary(profile: Profile) {
   return `Hidden from other Niners: ${hidden.join(", ")}.`;
 }
 
+function ManageProfile({
+  paused,
+  username,
+  error,
+}: {
+  paused: boolean;
+  username: string;
+  error?: string;
+}) {
+  return (
+    <section
+      className="companion-overview profile-manage"
+      aria-labelledby="manage-profile-title"
+    >
+      <div>
+        <p className="finder-bond-label">MANAGE PROFILE</p>
+        <h2 id="manage-profile-title">Take a break or start over</h2>
+      </div>
+
+      <form
+        className="profile-manage-row"
+        method="post"
+        action={paused ? "/profile/resume" : "/profile/pause"}
+      >
+        <div>
+          <h3>{paused ? "Your profile is paused" : "Pause your profile"}</h3>
+          <p>
+            {paused
+              ? "Nobody else can find you or open your profile. Resume to show up again with all your details and settings."
+              : "Hide your profile from every other student while you take a break. Your details, friends, and settings stay saved."}
+          </p>
+        </div>
+        <button
+          type="submit"
+          className={`finder-btn ${paused ? "finder-btn-primary" : "finder-btn-secondary"}`}
+        >
+          {paused ? "Resume profile" : "Pause profile"}
+        </button>
+      </form>
+
+      <details className="profile-delete" open={Boolean(error)}>
+        <summary>Delete your profile</summary>
+        <form method="post" action="/profile/delete" noValidate>
+          <p>
+            This permanently deletes your profile, photo, study and gaming
+            partner profiles, dating preferences, friends, friend requests, and
+            threads. Your account stays, so you can log in and make a new
+            profile. This can’t be undone.
+          </p>
+          <div className={`field${error ? " has-error" : ""}`}>
+            <label htmlFor="delete-confirm">
+              Type your username, <strong>{username}</strong>, to confirm
+            </label>
+            <input
+              id="delete-confirm"
+              name="confirm"
+              type="text"
+              autoComplete="off"
+              required
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "delete-error" : undefined}
+            />
+            {error && (
+              <p className="field-error" id="delete-error">
+                {error}
+              </p>
+            )}
+          </div>
+          <button type="submit" className="companion-remove-btn">
+            Delete my profile
+          </button>
+        </form>
+      </details>
+    </section>
+  );
+}
+
 export default function ProfilePageView({
   currentUser: user,
   currentPath = "",
@@ -362,6 +439,12 @@ export default function ProfilePageView({
                 </section>
                 <section className="profile-section">
                   <h2 className="finder-bond-label">PRIVACY</h2>
+                  {profile.paused && (
+                    <p className="profile-about">
+                      <strong>Paused.</strong> Nobody else can find you or open
+                      your profile until you resume it.
+                    </p>
+                  )}
                   <p className="profile-about">
                     {privacyOption
                       ? `${privacyOption.label}. ${privacyOption.hint}`
@@ -397,6 +480,13 @@ export default function ProfilePageView({
               studyProfile={studyProfile}
               gamingProfile={gamingProfile}
               datingPreferences={datingPreferences}
+            />
+          )}
+          {profile && !editing && (
+            <ManageProfile
+              paused={profile.paused}
+              username={user?.username ?? ""}
+              error={errors.delete}
             />
           )}
         </main>

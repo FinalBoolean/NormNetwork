@@ -2,6 +2,7 @@ import {
   BottomNav,
   FinderHeading,
   FinderSidebar,
+  HiddenProfileNotice,
   ModeTabs,
   TopNav,
   type SessionUser,
@@ -32,6 +33,7 @@ const NO_RESULTS: GamingFinderData = {
   myGames: [],
   myPlatforms: [],
   discoverable: false,
+  hiddenFromOthers: null,
   hasProfile: false,
 };
 
@@ -180,8 +182,18 @@ export default function GamingFinderPage({
   gamingFinder = NO_RESULTS,
   errors = {},
 }: GamingFinderProps) {
-  const { matches, q, game, platform, page, hasMore, myGames, discoverable, hasProfile } =
-    gamingFinder;
+  const {
+    matches,
+    q,
+    game,
+    platform,
+    page,
+    hasMore,
+    myGames,
+    discoverable,
+    hiddenFromOthers,
+    hasProfile,
+  } = gamingFinder;
   const listHref = gamingFinderHref({ q, game, platform, page });
   const filtered = Boolean(q || game || platform);
   const gameChips =
@@ -206,12 +218,19 @@ export default function GamingFinderPage({
 
           <ModeTabs mode="gaming" />
 
-          {!discoverable && (
-            <div className="alert alert-info" role="status">
-              Other students can't find you here yet.{" "}
-              <a href="/profile/gaming">Set up your gaming partner profile</a> to
-              add your games and appear in the Gaming Partner Finder.
-            </div>
+          {hiddenFromOthers ? (
+            <HiddenProfileNotice
+              reason={hiddenFromOthers}
+              place="the Gaming Partner Finder"
+            />
+          ) : (
+            !discoverable && (
+              <div className="alert alert-info" role="status">
+                Other students can't find you here yet.{" "}
+                <a href="/profile/gaming">Set up your gaming partner profile</a>{" "}
+                to add your games and appear in the Gaming Partner Finder.
+              </div>
+            )
           )}
 
           {(errors.game || errors.platform) && (

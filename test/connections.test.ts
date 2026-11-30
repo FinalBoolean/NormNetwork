@@ -27,6 +27,7 @@ test("original connection routes integrate with discovery and friend requests", 
     const profile = withProfile ? await db.insertInto("profiles").values({
       user_id: user.id, age: 21, class: "Junior", gender: "Other",
       major: "Computer Science", bio: `${username} likes board games`, profile_picture: null,
+      visibility: "campus",
     }).returningAll().executeTakeFirstOrThrow() : null;
     return { user, profile, cookie: `${SESSION_COOKIE}=${token}` };
   }

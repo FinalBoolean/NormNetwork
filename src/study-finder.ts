@@ -1,4 +1,5 @@
 // Shared by the browser and the server: what the Study Buddy Finder shows.
+import type { HiddenReason } from "./profile.js";
 
 import type { ConnectionStatus } from "./discovery.js";
 
@@ -47,6 +48,8 @@ export interface StudyFinderData {
   myCourses: string[];
   /** Whether other students can find the looking student here */
   discoverable: boolean;
+  /** Why nobody can find the looking student, or null when they can be found */
+  hiddenFromOthers: HiddenReason;
   /** False when the looking student has no main profile, so Connect can't work yet */
   hasProfile: boolean;
 }

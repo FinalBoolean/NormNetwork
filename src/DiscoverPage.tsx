@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   BottomNav,
   FinderSidebar,
+  HiddenProfileNotice,
   ModeTabs,
   TopNav,
   type SessionUser,
@@ -49,9 +50,9 @@ function discoveryHref(query: string, page: number) {
 export default function DiscoverPage({
   currentUser: user,
   currentPath = "/discover",
-  discovery = { people: [], query: "", page: 1, hasNext: false, hasProfile: false },
+  discovery = { people: [], query: "", page: 1, hasNext: false, hasProfile: false, hiddenFromOthers: null },
 }: DiscoverPageProps) {
-  const { people, query, page, hasNext, hasProfile } = discovery;
+  const { people, query, page, hasNext, hasProfile, hiddenFromOthers } = discovery;
   const returnTo = discoveryHref(query, page);
 
   return (
@@ -76,6 +77,8 @@ export default function DiscoverPage({
               <a className="finder-btn finder-btn-primary" href="/profile">Create your profile</a>
             </div>
           )}
+
+          <HiddenProfileNotice reason={hiddenFromOthers} place="Discover" />
 
           <form className="discovery-search" method="get" action="/discover" role="search">
             <label htmlFor="discover-search">Search students</label>
@@ -118,13 +121,21 @@ export default function DiscoverPage({
                       </h3>
                       <p className="discovery-meta">
                         <span>{person.class}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{person.age}</span>
+                        {person.age !== undefined && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{person.age}</span>
+                          </>
+                        )}
                       </p>
                     </div>
                   </div>
                   <p className="discovery-major">{person.major}</p>
-                  <p className="discovery-bio">{person.bio || "Still finding the words. Say hello with a connection request."}</p>
+                  <p className="discovery-bio">
+                    {person.bio === undefined
+                      ? "Their bio isn’t shared with you. Say hello with a connection request."
+                      : person.bio || "Still finding the words. Say hello with a connection request."}
+                  </p>
                   <div className="discovery-card-actions">
                     <ConnectionActions person={person} hasProfile={hasProfile} returnTo={returnTo} />
                   </div>

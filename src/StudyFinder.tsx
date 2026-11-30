@@ -2,6 +2,7 @@ import {
   BottomNav,
   FinderHeading,
   FinderSidebar,
+  HiddenProfileNotice,
   ModeTabs,
   TopNav,
   type SessionUser,
@@ -29,6 +30,7 @@ const NO_RESULTS: StudyFinderData = {
   hasMore: false,
   myCourses: [],
   discoverable: false,
+  hiddenFromOthers: null,
   hasProfile: false,
 };
 
@@ -177,8 +179,17 @@ export default function StudyFinderPage({
   studyFinder = NO_RESULTS,
   errors = {},
 }: StudyFinderProps) {
-  const { matches, q, course, page, hasMore, myCourses, discoverable, hasProfile } =
-    studyFinder;
+  const {
+    matches,
+    q,
+    course,
+    page,
+    hasMore,
+    myCourses,
+    discoverable,
+    hiddenFromOthers,
+    hasProfile,
+  } = studyFinder;
   const listHref = studyFinderHref({ q, course, page });
   const filtered = Boolean(q || course);
   const chipCourses =
@@ -200,12 +211,19 @@ export default function StudyFinderPage({
 
           <ModeTabs mode="study" />
 
-          {!discoverable && (
-            <div className="alert alert-info" role="status">
-              Other students can't find you here yet.{" "}
-              <a href="/profile/study">Set up your study partner profile</a> to
-              add your courses and appear in the Study Buddy Finder.
-            </div>
+          {hiddenFromOthers ? (
+            <HiddenProfileNotice
+              reason={hiddenFromOthers}
+              place="the Study Buddy Finder"
+            />
+          ) : (
+            !discoverable && (
+              <div className="alert alert-info" role="status">
+                Other students can't find you here yet.{" "}
+                <a href="/profile/study">Set up your study partner profile</a>{" "}
+                to add your courses and appear in the Study Buddy Finder.
+              </div>
+            )
           )}
 
           {errors.course && (

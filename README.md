@@ -39,20 +39,19 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 |---|---|---|
 | Sign up / Log in | `/signup`, `/login` | Working |
 | Home | `/` | Working |
-| Profile | `/profile` | Working, including privacy settings (login required) |
+| Profile | `/profile` | Working, including privacy settings, pausing, and deleting your profile (login required) |
 | What you're looking for | `/profile/companions` | Working (login required) |
 | Study partner profile | `/profile/study` | Working (login required) |
 | Gaming partner profile | `/profile/gaming` | Working (login required) |
 | Dating preferences | `/profile/dating` | Working, 18+ only (login required) |
 | Student profile | `/users/:username` | Working, follows the student's privacy settings; Connect, Accept/Decline, or your current status (login required) |
-| Discover | `/discover` | Search student profiles and send connection requests (login required) |
+| Discover | `/discover` | Search student profiles and send connection requests; follows each student's privacy settings (login required) |
 | Friend Finder | `/finder/friends` | Shows one real student once the `friend-finder-profile-link` PR is merged; logged-out visitors see sample data |
-| Study Buddy Finder | `/finder/study` | Working: real students, search, course filters, and Connect on each card (login required) |
-| Gaming Partner Finder | `/finder/gaming` | Working: real students, search, game and platform filters, and Connect on each card (login required) |
+| Study Buddy Finder | `/finder/study` | Working: real students, search, course filters, and Connect on each card; follows privacy settings (login required) |
+| Gaming Partner Finder | `/finder/gaming` | Working: real students, search, game and platform filters, and Connect on each card; follows privacy settings (login required) |
 | Public Threads | `/threads` | Design complete, shows sample data |
-| Friends | `/friends` | Incoming and sent requests, accept/decline, and accepted friends (login required) |
+| Friends | `/friends` | Incoming and sent requests, accept/decline, and accepted friends; private profiles show only a username (login required) |
 ### Still to build
-- **Apply the privacy settings everywhere.** Right now only `/users/:username` and the Friend Finder follow them. Discover, the Study Buddy and Gaming Partner finders, and the Friends page still show private profiles, including age and bio, and Discover serves their photos.
 - Connect the Friend Finder to its own table (`friend_finder`: interests and hangouts), with search and interest filters
 - Posting threads and replies (`threads`, `threads_reply` tables)
 - Pronouns and concentration on the profile, which are listed in Intended Features but not in the form yet
@@ -90,7 +89,7 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 - **GitHub Actions for automated tests against PostgreSQL, and deploys to Render**
 - **Render for hosting (web service + managed PostgreSQL)**
 ## Database
-The database has thirteen tables, created by the 17 migrations in `migrations/`:
+The database has thirteen tables, created by the 19 migrations in `migrations/`:
 | Table | Purpose |
 |---|---|
 | `users` | Accounts: username, email, and password hash |
@@ -109,7 +108,7 @@ The database has thirteen tables, created by the 17 migrations in `migrations/`:
 ![Entity relationship diagram](erd.png)
 The diagram was made in Sprint 1, so it doesn't show the `sessions`, `profile_photos`, `companion_types`, or `dating_preferences` tables,
 the columns migrations 013 and 014 added to `study_finder` and `gaming_finder`, the friend request rules from migration 016,
-or the privacy columns migration 017 added to `profiles`.
+or the columns migrations 017, 018, and 019 added to `profiles` (privacy, pronouns, and pausing).
 ## Setup/Run Instructions
 ### 1. Clone the repository
 ```bash

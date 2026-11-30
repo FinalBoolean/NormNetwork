@@ -64,6 +64,7 @@ test("gaming partner finder", async (t) => {
         class: "Sophomore",
         gender: "Man",
         major,
+        visibility: "campus",
         profile_picture:
           photo === "uploaded"
             ? PHOTO_URL

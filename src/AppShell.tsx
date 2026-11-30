@@ -1,3 +1,5 @@
+import type { HiddenReason } from "./profile.js";
+
 export type SessionUser = {
   id: number;
   username: string;
@@ -5,6 +7,31 @@ export type SessionUser = {
 };
 
 export type FinderMode = "discover" | "friends" | "study" | "gaming";
+
+/** Tells a student nobody can find them on this page, and how to change that. */
+export function HiddenProfileNotice({
+  reason,
+  place,
+}: {
+  reason: HiddenReason;
+  place: string;
+}) {
+  if (reason === "paused")
+    return (
+      <div className="alert alert-info" role="status">
+        Your profile is paused, so other students can’t find you on {place}.{" "}
+        <a href="/profile">Resume your profile</a>
+      </div>
+    );
+  if (reason === "private")
+    return (
+      <div className="alert alert-info" role="status">
+        Your profile is set to Only me, so other students can’t find you on{" "}
+        {place}. <a href="/profile?edit=1">Change who can open your profile</a>
+      </div>
+    );
+  return null;
+}
 
 const NAV_ITEMS = [
   {

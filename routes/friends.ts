@@ -6,9 +6,10 @@ import {
   lockConnectionProfiles, orderedPair, sendFriendRequest,
 } from "../lib/friends.js";
 import {
-  discoveryContext, positiveId, profilePhotoUrl, returnPath, wantsJson,
+  discoveryContext, positiveId, presentPerson, returnPath, wantsJson,
 } from "../lib/discovery.js";
-import type { ConnectionsData, DiscoveryPerson } from "../src/discovery.js";
+import { viewerFor } from "../lib/profile-privacy.js";
+import type { ConnectionsData } from "../src/discovery.js";
 
 // Friends list and friend requests. Tables: friends, friend_request.
 export const friendsRouter = Router();
@@ -21,35 +22,25 @@ friendsRouter.use((_req, res, next) => {
 
 const NOTICES: Record<string, string> = { sent: "Friend request sent." };
 
-function connectionPerson(
-  profile: Pick<DiscoveryPerson, "username" | "age" | "class" | "major" | "bio"> & { profile_picture: string | null },
-  profileId: number,
-  connection: DiscoveryPerson["connection"],
-  requestId: number | null = null,
-): DiscoveryPerson {
-  return {
-    profileId, username: profile.username, age: profile.age, class: profile.class,
-    major: profile.major, bio: profile.bio,
-    profilePicture: profilePhotoUrl(profileId, profile.profile_picture),
-    connection, requestId,
-  };
-}
-
 friendsRouter.get("/", async (req, res) => {
   const { db, userId } = discoveryContext(req);
   const profileId = await getProfileId(db, userId);
   const connections: ConnectionsData = { incoming: [], outgoing: [], friends: [], hasProfile: profileId !== null };
   if (profileId !== null) {
     // The page uses the same request join and friendship mapping as /request and /list.
-    const [incoming, outgoing, friends] = await Promise.all([
+    const [incoming, outgoing, friends, viewer] = await Promise.all([
       getIncomingRequests(db, profileId), getOutgoingRequests(db, profileId), getFriendList(db, profileId),
+      viewerFor(db, userId),
     ]);
     const friendIds = new Set(friends.map((friend) => friend.id));
-    connections.friends = friends.map((friend) => connectionPerson(friend, friend.id, "friends"));
+    connections.friends = friends.map((friend) =>
+      presentPerson(friend, viewer, { connection: "friends", requestId: null }));
     connections.incoming = incoming.filter((request) => !friendIds.has(request.sender_id))
-      .map((request) => connectionPerson(request, request.sender_id, "incoming", request.id));
+      .map((request) => presentPerson({ ...request, id: request.sender_id }, viewer,
+        { connection: "incoming", requestId: request.id }));
     connections.outgoing = outgoing.filter((request) => !friendIds.has(request.receiver_id))
-      .map((request) => connectionPerson(request, request.receiver_id, "sent", request.id));
+      .map((request) => presentPerson({ ...request, id: request.receiver_id }, viewer,
+        { connection: "sent", requestId: request.id }));
   }
   if (wantsJson(req)) return res.json(connections);
   const notice = Object.entries(NOTICES).find(([param]) => req.query[param] === "1")?.[1];
@@ -69,13 +60,15 @@ friendsRouter.get("/request", async (req, res) => {
     const { db, userId } = discoveryContext(req);
     const profileId = await getProfileId(db, userId);
     if (profileId === null) throw new HttpError(404, "Profile not found");
-    const requests = await getIncomingRequests(db, profileId);
-    return res.json(requests.map((request) => ({
-      id: request.id, sender_id: request.sender_id, created_at: request.created_at,
-      username: request.username,
-      profile_picture: profilePhotoUrl(request.sender_id, request.profile_picture),
-      bio: request.bio,
-    })));
+    const [requests, viewer] = await Promise.all([getIncomingRequests(db, profileId), viewerFor(db, userId)]);
+    return res.json(requests.map((request) => {
+      const sender = presentPerson({ ...request, id: request.sender_id }, viewer,
+        { connection: "incoming", requestId: request.id });
+      return {
+        id: request.id, sender_id: request.sender_id, created_at: request.created_at,
+        username: request.username, profile_picture: sender.profilePicture, bio: sender.bio ?? null,
+      };
+    }));
   } catch (error) {
     return connectionApiError(res, error, "Could not retrieve request");
   }
@@ -86,11 +79,14 @@ friendsRouter.get("/list", async (req, res) => {
     const { db, userId } = discoveryContext(req);
     const profileId = await getProfileId(db, userId);
     if (profileId === null) throw new HttpError(404, "Profile not found");
-    const friends = await getFriendList(db, profileId);
-    return res.json(friends.map((friend) => ({
-      id: friend.id, profile_picture: profilePhotoUrl(friend.id, friend.profile_picture),
-      bio: friend.bio, username: friend.username,
-    })));
+    const [friends, viewer] = await Promise.all([getFriendList(db, profileId), viewerFor(db, userId)]);
+    return res.json(friends.map((friend) => {
+      const shown = presentPerson(friend, viewer, { connection: "friends", requestId: null });
+      return {
+        id: friend.id, profile_picture: shown.profilePicture,
+        bio: shown.bio ?? null, username: friend.username,
+      };
+    }));
   } catch (error) {
     return connectionApiError(res, error, "Could not retrieve friends");
   }

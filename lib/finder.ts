@@ -18,7 +18,7 @@ function inCommon(theirs: string[], mine: string[]) {
 
 /**
  * Students who turned on Friends in their profile and whose profiles the
- * viewer may see. Private profiles are skipped, and age, gender, and bio
+ * viewer may see. Private and paused profiles are skipped, and age, gender, and bio
  * follow each student's privacy settings. Friends and students with a
  * pending request are left out, since they already appear on the Friends page.
  */
@@ -49,11 +49,13 @@ export async function findCandidates(
       "profiles.show_age",
       "profiles.show_gender",
       "profiles.show_bio",
+      "profiles.paused",
       "users.username",
     ])
     .where("companion_types.type", "=", "friends")
     .where("profiles.user_id", "!=", viewerUserId)
-    .where("profiles.visibility", "!=", "private");
+    .where("profiles.visibility", "!=", "private")
+    .where("profiles.paused", "=", false);
   if (excluded.size) query = query.where("profiles.id", "not in", [...excluded]);
   // Fetch extra rows in case some profiles turn out not to be visible.
   const rows: ProfileRecord[] = await query
