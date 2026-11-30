@@ -40,7 +40,7 @@ export const ownProfile = (db: Kysely<Database>, userId: number) =>
 export const PERSON_COLUMNS = [
   "users.username", "profiles.user_id", "profiles.age", "profiles.class", "profiles.major",
   "profiles.bio", "profiles.profile_picture", "profiles.visibility", "profiles.show_age",
-  "profiles.show_gender", "profiles.show_bio",
+  "profiles.show_gender", "profiles.show_bio", "profiles.paused",
 ] as const;
 
 export type PersonRecord = PrivacySettings & {
@@ -52,12 +52,13 @@ export type PersonRecord = PrivacySettings & {
   profile_picture: string | null;
 };
 
-/** Other students who can be found: "Only me" profiles never appear. */
+/** Other students who can be found: "Only me" and paused profiles never appear. */
 export function peopleQuery(db: Kysely<Database>) {
   return db.selectFrom("profiles")
     .innerJoin("users", "users.id", "profiles.user_id")
     .select(["profiles.id", ...PERSON_COLUMNS])
-    .where("profiles.visibility", "in", LISTED_VISIBILITIES);
+    .where("profiles.visibility", "in", LISTED_VISIBILITIES)
+    .where("profiles.paused", "=", false);
 }
 
 export function profilePhotoUrl(profileId: number, profilePicture: string | null) {
@@ -100,8 +101,9 @@ export function connectionTo(
 }
 
 /**
- * A student as this viewer may see them. An "Only me" profile still shows its
- * username, so pending requests and friendships can be answered, but nothing else.
+ * A student as this viewer may see them. An "Only me" or paused profile still
+ * shows its username, so pending requests and friendships can be answered,
+ * but nothing else.
  */
 export function presentPerson(
   person: PersonRecord,

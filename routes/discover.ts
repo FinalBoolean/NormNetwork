@@ -61,6 +61,7 @@ discoverRouter.get("/:profileId/photo", async (req, res) => {
     .where("profiles.id", "=", profileId)
     .where("profiles.profile_picture", "=", PHOTO_URL)
     .where("profiles.visibility", "in", LISTED_VISIBILITIES)
+    .where("profiles.paused", "=", false)
     .executeTakeFirst();
   if (!photo) throw new HttpError(404, "Profile photo not found");
   res.set("X-Content-Type-Options", "nosniff");

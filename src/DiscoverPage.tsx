@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   BottomNav,
   FinderSidebar,
+  HiddenProfileNotice,
   ModeTabs,
   TopNav,
   type SessionUser,
@@ -97,7 +98,7 @@ function discoveryHref(query: string, page: number) {
 export default function DiscoverPage({
   currentUser: user,
   currentPath = "/discover",
-  discovery = { people: [], query: "", page: 1, hasNext: false, hasProfile: false, hiddenFromOthers: false },
+  discovery = { people: [], query: "", page: 1, hasNext: false, hasProfile: false, hiddenFromOthers: null },
 }: DiscoverPageProps) {
   const { people, query, page, hasNext, hasProfile, hiddenFromOthers } = discovery;
   const returnTo = discoveryHref(query, page);
@@ -125,12 +126,7 @@ export default function DiscoverPage({
             </div>
           )}
 
-          {hiddenFromOthers && (
-            <div className="alert alert-info" role="status">
-              Your profile is set to Only me, so other students can’t find you on Discover.{" "}
-              <a href="/profile?edit=1">Change who can open your profile</a>
-            </div>
-          )}
+          <HiddenProfileNotice reason={hiddenFromOthers} place="Discover" />
 
           <form className="discovery-search" method="get" action="/discover" role="search">
             <label htmlFor="discover-search">Search students</label>

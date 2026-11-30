@@ -2,6 +2,7 @@ import {
   BottomNav,
   FinderHeading,
   FinderSidebar,
+  HiddenProfileNotice,
   ModeTabs,
   TopNav,
   type SessionUser,
@@ -31,7 +32,7 @@ const NO_RESULTS: GamingFinderData = {
   myGames: [],
   myPlatforms: [],
   discoverable: false,
-  hiddenFromOthers: false,
+  hiddenFromOthers: null,
 };
 
 const plural = (count: number, word: string) =>
@@ -192,12 +193,10 @@ export default function GamingFinderPage({
           <ModeTabs mode="gaming" />
 
           {hiddenFromOthers ? (
-            <div className="alert alert-info" role="status">
-              Your profile is set to Only me, so other students can't find
-              you here.{" "}
-              <a href="/profile?edit=1">Change who can open your profile</a> to
-              appear in the Gaming Partner Finder.
-            </div>
+            <HiddenProfileNotice
+              reason={hiddenFromOthers}
+              place="the Gaming Partner Finder"
+            />
           ) : (
             !discoverable && (
               <div className="alert alert-info" role="status">

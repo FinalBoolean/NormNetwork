@@ -25,7 +25,7 @@ export const gamingPhotoUrl = (userId: number) =>
 
 /**
  * Students who can be found on the Gaming Partner Finder: they have a main
- * profile that isn't "Only me" and a gaming partner profile, and Gaming
+ * profile that isn't "Only me" or paused and a gaming partner profile, and Gaming
  * partners is turned on. A paused gaming profile (turned off on
  * /profile/companions) stays hidden.
  */
@@ -37,7 +37,8 @@ function discoverableGamers(db: Db) {
     .innerJoin("companion_types as ct", (join) =>
       join.onRef("ct.user_id", "=", "gf.user_id").on("ct.type", "=", "gaming"),
     )
-    .where("p.visibility", "in", LISTED_VISIBILITIES);
+    .where("p.visibility", "in", LISTED_VISIBILITIES)
+    .where("p.paused", "=", false);
 }
 
 /** True when the student plays this game. Game names match in any letter case. */
@@ -122,6 +123,7 @@ export async function findGamingPartners(
       "p.show_age",
       "p.show_gender",
       "p.show_bio",
+      "p.paused",
       "p.class",
       "p.major",
       "p.bio",

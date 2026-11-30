@@ -2,6 +2,7 @@ import {
   BottomNav,
   FinderHeading,
   FinderSidebar,
+  HiddenProfileNotice,
   ModeTabs,
   TopNav,
   type SessionUser,
@@ -28,7 +29,7 @@ const NO_RESULTS: StudyFinderData = {
   hasMore: false,
   myCourses: [],
   discoverable: false,
-  hiddenFromOthers: false,
+  hiddenFromOthers: null,
 };
 
 const plural = (count: number, word: string) =>
@@ -185,12 +186,10 @@ export default function StudyFinderPage({
           <ModeTabs mode="study" />
 
           {hiddenFromOthers ? (
-            <div className="alert alert-info" role="status">
-              Your profile is set to Only me, so other students can't find
-              you here.{" "}
-              <a href="/profile?edit=1">Change who can open your profile</a> to
-              appear in the Study Buddy Finder.
-            </div>
+            <HiddenProfileNotice
+              reason={hiddenFromOthers}
+              place="the Study Buddy Finder"
+            />
           ) : (
             !discoverable && (
               <div className="alert alert-info" role="status">

@@ -39,7 +39,7 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 |---|---|---|
 | Sign up / Log in | `/signup`, `/login` | Working |
 | Home | `/` | Working |
-| Profile | `/profile` | Working, including privacy settings (login required) |
+| Profile | `/profile` | Working, including privacy settings, pausing, and deleting your profile (login required) |
 | What you're looking for | `/profile/companions` | Working (login required) |
 | Study partner profile | `/profile/study` | Working (login required) |
 | Gaming partner profile | `/profile/gaming` | Working (login required) |
@@ -89,7 +89,7 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 - **Node's test runner + PGLite for local testing**
 - **GitHub Actions for automated tests against PostgreSQL**
 ## Database
-The database has thirteen tables, created by the 17 migrations in `migrations/`:
+The database has thirteen tables, created by the 18 migrations in `migrations/`:
 | Table | Purpose |
 |---|---|
 | `users` | Accounts: username, email, and password hash |
@@ -108,7 +108,7 @@ The database has thirteen tables, created by the 17 migrations in `migrations/`:
 ![Entity relationship diagram](erd.png)
 The diagram was made in Sprint 1, so it doesn't show the `sessions`, `profile_photos`, `companion_types`, or `dating_preferences` tables,
 the columns migrations 013 and 014 added to `study_finder` and `gaming_finder`, the friend request rules from migration 016,
-or the privacy columns migration 017 added to `profiles`.
+or the privacy columns migrations 017 and 018 added to `profiles`.
 ## Setup/Run Instructions
 ### 1. Clone the repository
 ```bash

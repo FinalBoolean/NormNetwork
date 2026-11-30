@@ -1,4 +1,5 @@
 // Shared by the browser and the server: what the Gaming Partner Finder shows.
+import type { HiddenReason } from "./profile.js";
 
 /** Gaming partners shown per page. */
 export const GAMING_FINDER_PAGE_SIZE = 10;
@@ -48,8 +49,8 @@ export interface GamingFinderData {
   myPlatforms: string[];
   /** Whether other students can find the looking student here */
   discoverable: boolean;
-  /** The looking student's profile is "Only me", so nobody can find them */
-  hiddenFromOthers: boolean;
+  /** Why nobody can find the looking student, or null when they can be found */
+  hiddenFromOthers: HiddenReason;
 }
 
 /** Link to the Gaming Partner Finder with the given filters. */

@@ -1,4 +1,5 @@
 // Shared by the browser and the server: what the Study Buddy Finder shows.
+import type { HiddenReason } from "./profile.js";
 
 /** Study buddies shown per page. */
 export const STUDY_FINDER_PAGE_SIZE = 10;
@@ -39,8 +40,8 @@ export interface StudyFinderData {
   myCourses: string[];
   /** Whether other students can find the looking student here */
   discoverable: boolean;
-  /** The looking student's profile is "Only me", so nobody can find them */
-  hiddenFromOthers: boolean;
+  /** Why nobody can find the looking student, or null when they can be found */
+  hiddenFromOthers: HiddenReason;
 }
 
 /** Link to the Study Buddy Finder with the given filters. */

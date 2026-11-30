@@ -1,3 +1,5 @@
+import type { HiddenReason } from "./profile.js";
+
 export interface DiscoveryPerson {
   profileId: number;
   username: string;
@@ -20,8 +22,8 @@ export interface DiscoveryData {
   page: number;
   hasNext: boolean;
   hasProfile: boolean;
-  /** The viewer's own profile is "Only me", so nobody can find them here. */
-  hiddenFromOthers: boolean;
+  /** Why nobody can find the viewer here, or null when they can be found. */
+  hiddenFromOthers: HiddenReason;
 }
 
 export interface ConnectionsData {

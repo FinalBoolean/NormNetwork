@@ -495,8 +495,8 @@ test("privacy settings apply on Discover, the finders, and the Friends page", as
     }
 
     await t.test("Discover tells an \"Only me\" student nobody can find them", async () => {
-      assert.equal((await json("/discover", hidden.cookie)).hiddenFromOthers, true);
-      assert.equal((await json("/discover")).hiddenFromOthers, false);
+      assert.equal((await json("/discover", hidden.cookie)).hiddenFromOthers, "private");
+      assert.equal((await json("/discover")).hiddenFromOthers, null);
       const html = await (await get("/discover", hidden.cookie, "text/html")).text();
       assert.match(html, /Your profile is set to Only me/);
     });

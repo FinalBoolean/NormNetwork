@@ -20,6 +20,8 @@ export const VISIBILITIES = ["campus", "friends", "private"] as const;
 export type ProfileVisibility = (typeof VISIBILITIES)[number];
 export const HIDDEN_FIELDS = ["age", "gender", "bio"] as const;
 export type HiddenField = (typeof HIDDEN_FIELDS)[number];
+/** Why other students can't find someone's own profile, or null when they can. */
+export type HiddenReason = "paused" | "private" | null;
 
 export const VISIBILITY_OPTIONS = [
   {
@@ -52,6 +54,7 @@ export interface Profile {
   show_age: boolean;
   show_gender: boolean;
   show_bio: boolean;
+  paused: boolean;
 }
 
 /** What another signed-in student is allowed to see. Hidden fields are omitted. */
@@ -67,4 +70,4 @@ export interface PublicProfile {
   friendsOnly: boolean;
 }
 
-export type ProfileInput = Omit<Profile, "id" | "user_id">;
+export type ProfileInput = Omit<Profile, "id" | "user_id" | "paused">;

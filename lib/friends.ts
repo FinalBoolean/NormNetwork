@@ -87,6 +87,10 @@ export async function sendFriendRequest(
         throw new HttpError(400, "You can't send a friend request to yourself.");
 
       await lockConnectionProfiles(trx, senderId, receiverId, userId);
+      const receiver = await trx.selectFrom("profiles").select("paused")
+        .where("id", "=", receiverId).executeTakeFirstOrThrow();
+      if (receiver.paused)
+        throw new HttpError(409, "This student has paused their profile.");
       const [a, b] = orderedPair(senderId, receiverId);
       const alreadyFriends = await trx.selectFrom("friends").select("profile_a_id")
         .where("profile_a_id", "=", a).where("profile_b_id", "=", b).executeTakeFirst();

@@ -25,7 +25,7 @@ export const studyPhotoUrl = (userId: number) => `/finder/study/${userId}/photo`
 
 /**
  * Students who can be found on the Study Buddy Finder: they have a main
- * profile that isn't "Only me" and a study partner profile, and Study partners
+ * profile that isn't "Only me" or paused and a study partner profile, and Study partners
  * is turned on. A paused study profile (turned off on /profile/companions)
  * stays hidden.
  */
@@ -37,7 +37,8 @@ function discoverableStudents(db: Db) {
     .innerJoin("companion_types as ct", (join) =>
       join.onRef("ct.user_id", "=", "sf.user_id").on("ct.type", "=", "study"),
     )
-    .where("p.visibility", "in", LISTED_VISIBILITIES);
+    .where("p.visibility", "in", LISTED_VISIBILITIES)
+    .where("p.paused", "=", false);
 }
 
 /** True when the stored course list contains this exact course code. */
@@ -110,6 +111,7 @@ export async function findStudyBuddies(
       "p.show_age",
       "p.show_gender",
       "p.show_bio",
+      "p.paused",
       "p.class",
       "p.major",
       "p.bio",

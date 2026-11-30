@@ -3,6 +3,7 @@ import type { Database } from "../db/types.js";
 import { PHOTO_URL } from "./profile-photo.js";
 import type {
   HiddenField,
+  HiddenReason,
   ProfileVisibility,
   PublicProfile,
 } from "../src/profile.js";
@@ -15,6 +16,7 @@ export interface PrivacySettings {
   show_age: boolean;
   show_gender: boolean;
   show_bio: boolean;
+  paused: boolean;
 }
 
 export interface ProfileRecord extends PrivacySettings {
@@ -60,8 +62,8 @@ function publicPhoto(profile: Pick<ProfileRecord, "username" | "profile_picture"
 
 /**
  * What of a profile the viewer may see, or null when the profile is private
- * to them. Every page that shows another student must go through this.
- * The owner always sees every field.
+ * or paused for them. Every page that shows another student must go through
+ * this. The owner always sees every field.
  */
 export function sharedWith(
   profile: PrivacySettings,
@@ -69,7 +71,7 @@ export function sharedWith(
 ): { friendsOnly: boolean; hidden: HiddenField[] } | null {
   const isOwner = profile.user_id === viewer.userId;
   const visibility = visibilityOf(profile.visibility);
-  if (!isOwner && visibility === "private") return null;
+  if (!isOwner && (visibility === "private" || profile.paused)) return null;
 
   const friendsOnly =
     !isOwner && visibility === "friends" && !viewer.friendProfileIds.has(profile.id);
@@ -119,6 +121,7 @@ const PROFILE_COLUMNS = [
   "profiles.show_age",
   "profiles.show_gender",
   "profiles.show_bio",
+  "profiles.paused",
   "users.username",
 ] as const;
 
@@ -171,14 +174,19 @@ export async function viewerFor(db: Kysely<Database>, userId: number): Promise<V
 /** Visibilities that let other students find a profile at all. */
 export const LISTED_VISIBILITIES = ["campus", "friends"] as const;
 
-/** Whether the student has a profile set to "Only me", so nobody can find them. */
-export async function hiddenFromOthers(db: Kysely<Database>, userId: number) {
+/** Why nobody can find the student's own profile, or null when others can. */
+export async function hiddenFromOthers(
+  db: Kysely<Database>,
+  userId: number,
+): Promise<HiddenReason> {
   const own = await db
     .selectFrom("profiles")
-    .select("visibility")
+    .select(["visibility", "paused"])
     .where("user_id", "=", userId)
     .executeTakeFirst();
-  return !!own && visibilityOf(own.visibility) === "private";
+  if (!own) return null;
+  if (own.paused) return "paused";
+  return visibilityOf(own.visibility) === "private" ? "private" : null;
 }
 
 /** The viewer may read this bio: shared by the owner, and the profile isn't limited to friends they aren't. */
@@ -196,6 +204,7 @@ export async function visibleProfiles(
   const rows = await profileRecords(db)
     .where("profiles.user_id", "!=", userId)
     .where("profiles.visibility", "in", LISTED_VISIBILITIES)
+    .where("profiles.paused", "=", false)
     .orderBy("profiles.id", "asc")
     .limit(limit)
     .execute();

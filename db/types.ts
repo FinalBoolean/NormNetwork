@@ -30,6 +30,8 @@ export interface Database {
     show_age: Generated<boolean>;
     show_gender: Generated<boolean>;
     show_bio: Generated<boolean>;
+    // Hidden from every other student until resumed; settings are kept.
+    paused: Generated<boolean>;
   };
   friend_finder: {
     user_id: number;
