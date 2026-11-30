@@ -1,6 +1,8 @@
 // Shared by the browser and the server: what the Gaming Partner Finder shows.
 import type { HiddenReason } from "./profile.js";
 
+import type { ConnectionStatus } from "./discovery.js";
+
 /** Gaming partners shown per page. */
 export const GAMING_FINDER_PAGE_SIZE = 10;
 /** Longest search text accepted in ?q=. */
@@ -32,6 +34,12 @@ export interface GamingMatch {
   availability: string | null;
   /** URL of their profile photo, or null if they haven't uploaded one */
   photo: string | null;
+  /** Their main profile, which friend requests are sent to */
+  profile_id: number;
+  /** Where the looking student stands with them, as on Discover */
+  connection: ConnectionStatus;
+  /** The pending request between the two students, if there is one */
+  request_id: number | null;
 }
 
 export interface GamingFinderData {
@@ -49,8 +57,8 @@ export interface GamingFinderData {
   myPlatforms: string[];
   /** Whether other students can find the looking student here */
   discoverable: boolean;
-  /** Why nobody can find the looking student, or null when they can be found */
-  hiddenFromOthers: HiddenReason;
+  /** False when the looking student has no main profile, so Connect can't work yet */
+  hasProfile: boolean;
 }
 
 /** Link to the Gaming Partner Finder with the given filters. */

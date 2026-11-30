@@ -38,6 +38,12 @@ const fields = [
     maxLength: 20,
   },
   {
+    name: "pronouns",
+    label: "Pronouns (optional)",
+    type: "text",
+    maxLength: 30,
+  },
+  {
     name: "major",
     label: "Major",
     type: "text",
@@ -158,6 +164,7 @@ export default function ProfilePageView({
     age: profile ? String(profile.age) : "",
     class: profile?.class ?? "",
     gender: profile?.gender ?? "",
+    pronouns: profile?.pronouns ?? "",
     major: profile?.major ?? "",
     bio: profile?.bio ?? "",
     profile_picture: profile?.profile_picture ?? "",
@@ -452,6 +459,9 @@ export default function ProfilePageView({
                       ["Year", profile.class],
                       ["Major", profile.major],
                       ["Gender", profile.gender],
+                      ...(profile.pronouns
+                        ? [["Pronouns", profile.pronouns]]
+                        : []),
                       ["Campus", "UNC Charlotte"],
                     ].map(([label, value]) => (
                       <div key={label}>

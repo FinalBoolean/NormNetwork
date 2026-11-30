@@ -7,6 +7,7 @@ import {
   TopNav,
   type SessionUser,
 } from "./AppShell.js";
+import { ConnectionActions } from "./ConnectionActions.js";
 import {
   STUDY_SEARCH_MAX,
   studyFinderHref,
@@ -29,7 +30,7 @@ const NO_RESULTS: StudyFinderData = {
   hasMore: false,
   myCourses: [],
   discoverable: false,
-  hiddenFromOthers: null,
+  hasProfile: false,
 };
 
 const plural = (count: number, word: string) =>
@@ -52,13 +53,23 @@ function CourseList({ courses }: { courses: string[] }) {
   );
 }
 
-function StudyBuddyCard({ match }: { match: StudyMatch }) {
+function StudyBuddyCard({
+  match,
+  hasProfile,
+  listHref,
+}: {
+  match: StudyMatch;
+  hasProfile: boolean;
+  /** This page of results, so Connect comes back to it. */
+  listHref: string;
+}) {
   const shared = match.shared_courses;
   const others = match.courses.filter((course) => !shared.includes(course));
   const headingId = `study-buddy-${match.user_id}`;
+  const cardId = `${headingId}-card`;
 
   return (
-    <article className="match-card" aria-labelledby={headingId}>
+    <article className="match-card" id={cardId} aria-labelledby={headingId}>
       <div className="match-photo">
         {match.photo ? (
           <img
@@ -139,6 +150,18 @@ function StudyBuddyCard({ match }: { match: StudyMatch }) {
         </div>
 
         <div className="match-actions">
+          <div className="finder-action-row">
+            <ConnectionActions
+              person={{
+                profileId: match.profile_id,
+                username: match.username,
+                connection: match.connection,
+                requestId: match.request_id,
+              }}
+              hasProfile={hasProfile}
+              returnTo={`${listHref}#${cardId}`}
+            />
+          </div>
           <p className="finder-note">
             <Icon src="/assets/study/note.svg" />
             Meet in public campus spaces. Real students only.
@@ -155,16 +178,9 @@ export default function StudyFinderPage({
   studyFinder = NO_RESULTS,
   errors = {},
 }: StudyFinderProps) {
-  const {
-    matches,
-    q,
-    course,
-    page,
-    hasMore,
-    myCourses,
-    discoverable,
-    hiddenFromOthers,
-  } = studyFinder;
+  const { matches, q, course, page, hasMore, myCourses, discoverable, hasProfile } =
+    studyFinder;
+  const listHref = studyFinderHref({ q, course, page });
   const filtered = Boolean(q || course);
   const chipCourses =
     course && !myCourses.includes(course) ? [...myCourses, course] : myCourses;
@@ -259,7 +275,12 @@ export default function StudyFinderPage({
           {matches.length ? (
             <div className="match-list">
               {matches.map((match) => (
-                <StudyBuddyCard key={match.user_id} match={match} />
+                <StudyBuddyCard
+                  key={match.user_id}
+                  match={match}
+                  hasProfile={hasProfile}
+                  listHref={listHref}
+                />
               ))}
             </div>
           ) : (

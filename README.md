@@ -44,16 +44,15 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 | Study partner profile | `/profile/study` | Working (login required) |
 | Gaming partner profile | `/profile/gaming` | Working (login required) |
 | Dating preferences | `/profile/dating` | Working, 18+ only (login required) |
-| Student profile | `/users/:username` | Working, follows the student's privacy settings (login required) |
-| Discover | `/discover` | Search student profiles and send connection requests; follows each student's privacy settings (login required) |
+| Student profile | `/users/:username` | Working, follows the student's privacy settings; Connect, Accept/Decline, or your current status (login required) |
+| Discover | `/discover` | Search student profiles and send connection requests (login required) |
 | Friend Finder | `/finder/friends` | Shows one real student once the `friend-finder-profile-link` PR is merged; logged-out visitors see sample data |
-| Study Buddy Finder | `/finder/study` | Working: real students, search, and course filters; follows privacy settings (login required) |
-| Gaming Partner Finder | `/finder/gaming` | Working: real students, search, and game and platform filters; follows privacy settings (login required) |
+| Study Buddy Finder | `/finder/study` | Working: real students, search, course filters, and Connect on each card (login required) |
+| Gaming Partner Finder | `/finder/gaming` | Working: real students, search, game and platform filters, and Connect on each card (login required) |
 | Public Threads | `/threads` | Design complete, shows sample data |
 | Friends | `/friends` | Incoming and sent requests, accept/decline, and accepted friends; private profiles show only a username (login required) |
 ### Still to build
 - Connect the Friend Finder to its own table (`friend_finder`: interests and hangouts), with search and interest filters
-- A Connect button on finder cards and on `/users/:username`, so students don't have to go back to Discover to send a request
 - Posting threads and replies (`threads`, `threads_reply` tables)
 - Pronouns and concentration on the profile, which are listed in Intended Features but not in the form yet
 ## Intended Features
@@ -87,7 +86,8 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 - **Kysely**
 - **Docker Compose for local PostgreSQL**
 - **Node's test runner + PGLite for local testing**
-- **GitHub Actions for automated tests against PostgreSQL**
+- **GitHub Actions for automated tests against PostgreSQL, and deploys to Render**
+- **Render for hosting (web service + managed PostgreSQL)**
 ## Database
 The database has thirteen tables, created by the 18 migrations in `migrations/`:
 | Table | Purpose |
@@ -114,3 +114,6 @@ or the privacy columns migrations 017 and 018 added to `profiles`.
 ```bash
 git clone https://github.com/FinalBoolean/NormNetwork.git
 cd NormNetwork
+
+## Deployment
+The app deploys to Render (Node web service and managed PostgreSQL 17) from `render.yaml`. Every push to `main` is built and tested by GitHub Actions, and deployed only if the tests pass; migrations run automatically on deploy. See [DEPLOYMENT.md](DEPLOYMENT.md) for the one-time setup, required secrets, and why Render was chosen over Vercel.

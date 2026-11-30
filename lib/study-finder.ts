@@ -8,12 +8,7 @@ import {
 import { normalizeCourseCode } from "./companion-validation.js";
 import { LIST_SEPARATOR as COURSE_SEPARATOR, likePattern } from "./finder-query.js";
 import { PHOTO_URL } from "./profile-photo.js";
-import {
-  bioSharedWith,
-  hiddenFromOthers,
-  LISTED_VISIBILITIES,
-  viewerFor,
-} from "./profile-privacy.js";
+import { ownProfile, viewerConnections } from "./discovery.js";
 
 // Study Buddy Finder queries. Tables: study_finder, profiles, users,
 // companion_types, profile_photos
@@ -45,9 +40,12 @@ function discoverableStudents(db: Db) {
 const hasCourse = (code: string) =>
   sql<boolean>`${code} = any(string_to_array(sf.course, ${COURSE_SEPARATOR}))`;
 
-/** The looking student's own courses, and whether others can find them. */
+/**
+ * The looking student's own courses, whether others can find them, and
+ * whether they have the main profile that Connect needs.
+ */
 export async function studyFinderViewer(db: Db, userId: number) {
-  const [mine, studyOn, hidden] = await Promise.all([
+  const [mine, studyOn, profile] = await Promise.all([
     db
       .selectFrom("study_finder")
       .select("course")
@@ -59,12 +57,12 @@ export async function studyFinderViewer(db: Db, userId: number) {
       .where("user_id", "=", userId)
       .where("type", "=", "study")
       .executeTakeFirst(),
-    hiddenFromOthers(db, userId),
+    ownProfile(db, userId),
   ]);
   return {
     myCourses: splitList(mine?.course),
-    discoverable: Boolean(mine && studyOn && !hidden),
-    hiddenFromOthers: hidden,
+    discoverable: Boolean(mine && studyOn),
+    hasProfile: Boolean(profile),
   };
 }
 
@@ -76,6 +74,8 @@ export async function studyFinderViewer(db: Db, userId: number) {
  *
  * Students who share the most courses with `myCourses` come first, then
  * alphabetically by username. Returns one page plus whether there are more.
+ * Each match says whether the looking student is already friends with them or
+ * has a pending request either way, so the card shows the right Connect state.
  */
 export async function findStudyBuddies(
   db: Db,
@@ -105,6 +105,7 @@ export async function findStudyBuddies(
     .leftJoin("profile_photos as ph", "ph.profile_id", "p.id")
     .select([
       "sf.user_id",
+      "p.id as profile_id",
       "u.username",
       "p.id",
       "p.visibility",
@@ -146,19 +147,20 @@ export async function findStudyBuddies(
     );
   }
 
-  const [rows, viewer] = await Promise.all([
+  const [rows, connections] = await Promise.all([
     query
       .orderBy(sharedCount, "desc")
       .orderBy(sql`lower(u.username)`)
       .limit(pageSize + 1)
       .offset((Math.max(page, 1) - 1) * pageSize)
       .execute(),
-    viewerFor(db, userId),
+    viewerConnections(db, userId),
   ]);
 
   const mySet = new Set(myCourses);
   const matches = rows.slice(0, pageSize).map((row): StudyMatch => {
     const courses = splitList(row.course);
+    const { connection, requestId } = connections.with(row.profile_id);
     return {
       user_id: row.user_id,
       username: row.username,
@@ -177,6 +179,9 @@ export async function findStudyBuddies(
         row.profile_picture === PHOTO_URL && row.photo_profile_id !== null
           ? studyPhotoUrl(row.user_id)
           : null,
+      profile_id: row.profile_id,
+      connection,
+      request_id: requestId,
     };
   });
   return { matches, hasMore: rows.length > pageSize };
