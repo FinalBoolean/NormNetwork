@@ -24,6 +24,7 @@ export function reactPages(clientScript?: string): RequestHandler {
 
         profile: data.profile,
         person: data.person,
+        relationship: data.relationship,
         discovery: data.discovery,
         connections: data.connections,
         editingProfile: data.editingProfile,

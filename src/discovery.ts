@@ -13,6 +13,12 @@ export interface ConnectionTarget {
   requestId: number | null;
 }
 
+/** Connect control on /users/:username. */
+export interface Relationship extends ConnectionTarget {
+  /** False when the viewer hasn't saved a main profile, so Connect can't work yet. */
+  hasProfile: boolean;
+}
+
 export interface DiscoveryPerson extends ConnectionTarget {
   age: number;
   class: string;

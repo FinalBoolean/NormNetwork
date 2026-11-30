@@ -8,6 +8,8 @@ import {
   presentProfile,
 } from "../lib/profile-privacy.js";
 import { USERNAME_PATTERN } from "../lib/validation.js";
+import { viewerConnections } from "../lib/discovery.js";
+import type { Relationship } from "../src/discovery.js";
 
 // Another student's profile. Visibility is decided in lib/profile-privacy.ts.
 export const usersRouter = Router();
@@ -47,7 +49,7 @@ async function visibleProfile(req: Request, res: Response) {
     friendProfileIds: await friendProfileIds(db, userId),
   });
   if (!person) return missing(req, res);
-  return { db, row, person };
+  return { db, userId, row, person };
 }
 
 usersRouter.get("/:username/photo", async (req, res) => {
@@ -74,9 +76,18 @@ usersRouter.get("/:username", async (req, res) => {
   res.vary("Accept");
   res.set("Cache-Control", "private, no-store");
   if (wantsJson(req)) return res.json(loaded.person);
-  if (loaded.row.user_id === req.user?.id) return res.redirect(302, "/profile");
+  if (loaded.row.user_id === loaded.userId) return res.redirect(302, "/profile");
+  // Connect works here the same way it does on Discover.
+  const viewer = await viewerConnections(loaded.db, loaded.userId);
+  const relationship: Relationship = {
+    profileId: loaded.row.id,
+    username: loaded.person.username,
+    hasProfile: viewer.hasProfile,
+    ...viewer.with(loaded.row.id),
+  };
   res.render("pages/user", {
     title: loaded.person.username,
     person: loaded.person,
+    relationship,
   });
 });

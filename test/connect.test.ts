@@ -7,6 +7,7 @@ import { createMigrator } from "../db/migrator.js";
 import { returnPath } from "../lib/discovery.js";
 import { orderedPair } from "../lib/friends.js";
 import { createSession, SESSION_COOKIE } from "../lib/sessions.js";
+import type { Relationship } from "../src/discovery.js";
 import type { GamingMatch } from "../src/gaming-finder.js";
 import type { StudyMatch } from "../src/study-finder.js";
 import { createTestDatabase } from "./helpers/db.js";
@@ -37,7 +38,7 @@ test("Connect only redirects back to pages that show a Connect control", () => {
   ]) assert.equal(returnPath(path, "/fallback"), "/fallback", String(path));
 });
 
-test("Connect works from finder cards", async (t) => {
+test("Connect works from finder cards and profile pages", async (t) => {
   const db = createTestDatabase();
   const migrator = createMigrator(db);
   const migration = await migrator.migrateToLatest();
@@ -181,13 +182,57 @@ test("Connect works from finder cards", async (t) => {
     });
 
     await t.test("students without a profile are pointed to /profile instead of a Connect form", async () => {
-      for (const path of ["/finder/study", "/finder/gaming"]) {
+      for (const path of ["/finder/study", "/finder/gaming", "/users/connect_maya"]) {
         const html = await page(path, newcomer.cookie);
         assert.match(html, /href="\/profile">Create profile to connect</, path);
         assert.doesNotMatch(html, /action="\/friends\/requests/, path);
       }
     });
 
+    await t.test("/users/:username sends a request and comes back to the profile", async () => {
+      const other = await student("connect_profile_target");
+      const path = `/users/${other.user.username}`;
+      const html = await page(path);
+      const form = connectForm(html);
+      assert.equal(form.action, `/friends/requests/${other.profile!.id}`);
+      assert.equal(form.returnTo, path);
+
+      const sent = await submit(form.action, form.returnTo);
+      assert.equal(sent.status, 303);
+      assert.equal(sent.headers.get("location"), path);
+      assert.match(await page(path), /Request sent/);
+
+      // The other student answers from the viewer's profile page.
+      const theirs = await page(`/users/${viewer.user.username}`, other.cookie);
+      const requestId = theirs.match(/action="\/friends\/requests\/(\d+)\/accept"/)?.[1];
+      assert.ok(requestId);
+      assert.match(theirs, /Wants to connect with you/);
+      const accepted = await submit(`/friends/requests/${requestId}/accept`, `/users/${viewer.user.username}`, other.cookie);
+      assert.equal(accepted.status, 303);
+      assert.equal(accepted.headers.get("location"), `/users/${viewer.user.username}`);
+      assert.match(await page(`/users/${viewer.user.username}`, other.cookie), /Connected/);
+      assert.match(await page(path), /Connected/);
+    });
+
+    await t.test("the profile page's relationship is only in the HTML page data, not the JSON profile", async () => {
+      const html = await page("/users/connect_friend");
+      const data = JSON.parse(html.match(/<script id="page-data" type="application\/json">(.*?)<\/script>/s)![1]);
+      const relationship: Relationship = data.relationship;
+      assert.deepEqual(relationship, {
+        profileId: friend.profile!.id, username: "connect_friend",
+        hasProfile: true, connection: "friends", requestId: null,
+      });
+      const profile = await json<Record<string, unknown>>("/users/connect_friend");
+      for (const key of ["profileId", "connection", "requestId", "relationship"])
+        assert.ok(!(key in profile), key);
+    });
+
+    await t.test("a stale Connect for someone you're already friends with is refused", async () => {
+      const res = await submit(`/friends/requests/${friend.profile!.id}`, "/users/connect_friend");
+      assert.equal(res.status, 409);
+      assert.equal((await db.selectFrom("friend_request").selectAll()
+        .where("sender_id", "=", viewer.profile!.id).where("receiver_id", "=", friend.profile!.id).execute()).length, 0);
+    });
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     const rollback = await migrator.migrateTo(NO_MIGRATIONS);
