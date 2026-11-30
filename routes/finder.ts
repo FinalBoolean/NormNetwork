@@ -21,7 +21,8 @@ import {
 } from "../src/gaming-finder.js";
 import { GAME_NAME_MAX, PLATFORMS } from "../src/companions.js";
 import { context, wantsJson } from "./profiles.js";
-import { visibleProfiles } from "../lib/profile-privacy.js";
+import { findCandidates } from "../lib/finder.js";
+import type { FinderData } from "../src/finder.js";
 
 // Finders: match students by interests, courses, and games.
 // Tables: friend_finder, study_finder, gaming_finder
@@ -29,15 +30,21 @@ export const finderRouter = Router();
 
 finderRouter.get("/", (req, res) => res.redirect("/finder/friends"));
 
-finderRouter.get("/friends", async (req, res) => {
+async function friendFinderData(req: Request): Promise<FinderData> {
   const db = req.app.locals.db;
-  const [person] =
-    req.user && db ? await visibleProfiles(db, req.user.id, 1) : [];
-  if (req.user) res.set("Cache-Control", "private, no-store");
+  if (!req.user || !db)
+    return { signedIn: !!req.user, hasProfile: false, candidates: [] };
+  return findCandidates(db, req.user.id);
+}
+
+finderRouter.get("/friends", async (req, res) => {
+  const finder = await friendFinderData(req);
+  noCache(res);
   res.render("pages/friend_finder", {
     title: "Friend Finder",
     description: "Meet Niners who share your interests.",
-    person,
+    finder,
+    notice: req.query.sent === "1" ? "Friend request sent." : undefined,
   });
 });
 
