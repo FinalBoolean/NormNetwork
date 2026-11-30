@@ -64,10 +64,10 @@ test("profile privacy rules", async (t) => {
   }
 
   function finderCard(html: string) {
-    const start = html.indexOf('class="finder-card"');
-    assert.ok(start >= 0);
-    return html.slice(start, html.indexOf('class="app-bottomnav"', start));
-  }
+  const start = html.indexOf('class="finder-main"');
+  assert.ok(start >= 0);
+  return html.slice(start, html.indexOf('class="app-bottomnav"', start));
+}
 
   function pageData(html: string) {
     const serialized = html.match(
@@ -282,6 +282,12 @@ test("profile privacy rules", async (t) => {
         .updateTable("profiles")
         .set({ visibility: "campus" })
         .where("user_id", "=", bob.user.id)
+        .execute();
+  
+      await db.deleteFrom("friends").execute();
+      await db
+        .insertInto("companion_types")
+        .values({ user_id: alice.user.id, type: "friends" })
         .execute();
       const html = await (await call("/finder/friends", bob.cookie)).text();
       const card = finderCard(html);
