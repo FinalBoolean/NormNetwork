@@ -163,6 +163,20 @@ test("profile CRUD and React forms", async (t) => {
       },
     );
     await t.test(
+      "stores optional pronouns, shows them, and caps the length",
+      async () => {
+        assert.equal((await api("PATCH", { pronouns: "they/them" })).status, 200);
+        assert.equal((await (await api()).json()).pronouns, "they/them");
+        assert.match(await (await page()).text(), /they\/them/);
+        assert.equal(
+          (await api("PATCH", { pronouns: "x".repeat(31) })).status,
+          400,
+        );
+        assert.equal((await api("PATCH", { pronouns: "" })).status, 200);
+        assert.equal((await (await api()).json()).pronouns, null);
+      },
+    );
+    await t.test(
       "HTML edits validate, preserve entered values, and redirect on save",
       async () => {
         const edit = await page("/profile?edit=1");

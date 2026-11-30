@@ -44,6 +44,7 @@ export interface Profile {
   user_id: number;
   profile_picture: string | null;
   bio: string | null;
+  pronouns: string | null;
   age: number;
   class: string;
   gender: string;
