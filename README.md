@@ -45,14 +45,13 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 | Gaming partner profile | `/profile/gaming` | Working (login required) |
 | Dating preferences | `/profile/dating` | Working, 18+ only (login required) |
 | Student profile | `/users/:username` | Working, follows the student's privacy settings (login required) |
-| Discover | `/discover` | Search student profiles and send connection requests (login required) |
+| Discover | `/discover` | Search student profiles and send connection requests; follows each student's privacy settings (login required) |
 | Friend Finder | `/finder/friends` | Shows one real student once the `friend-finder-profile-link` PR is merged; logged-out visitors see sample data |
-| Study Buddy Finder | `/finder/study` | Working: real students, search, and course filters (login required) |
-| Gaming Partner Finder | `/finder/gaming` | Working: real students, search, and game and platform filters (login required) |
+| Study Buddy Finder | `/finder/study` | Working: real students, search, and course filters; follows privacy settings (login required) |
+| Gaming Partner Finder | `/finder/gaming` | Working: real students, search, and game and platform filters; follows privacy settings (login required) |
 | Public Threads | `/threads` | Design complete, shows sample data |
-| Friends | `/friends` | Incoming and sent requests, accept/decline, and accepted friends (login required) |
+| Friends | `/friends` | Incoming and sent requests, accept/decline, and accepted friends; private profiles show only a username (login required) |
 ### Still to build
-- **Apply the privacy settings everywhere.** Right now only `/users/:username` and the Friend Finder follow them. Discover, the Study Buddy and Gaming Partner finders, and the Friends page still show private profiles, including age and bio, and Discover serves their photos.
 - Connect the Friend Finder to its own table (`friend_finder`: interests and hangouts), with search and interest filters
 - A Connect button on finder cards and on `/users/:username`, so students don't have to go back to Discover to send a request
 - Posting threads and replies (`threads`, `threads_reply` tables)

@@ -34,6 +34,7 @@ test("user discovery and connection flow", async (t) => {
       major: profile.major,
       bio: profile.bio,
       profile_picture: null,
+      visibility: "campus",
     }).returningAll().executeTakeFirstOrThrow() : null;
     return { user, profile: saved, cookie: `${SESSION_COOKIE}=${token}` };
   }
@@ -113,7 +114,7 @@ test("user discovery and connection flow", async (t) => {
       assert.equal(person.bio, bob.profile!.bio);
       assert.equal(person.profilePicture, null);
       for (const profile of data.people) {
-        assert.deepEqual(Object.keys(profile).sort(), ["profileId", "username", "age", "class", "major", "bio", "profilePicture", "connection", "requestId"].sort());
+        assert.deepEqual(Object.keys(profile).sort(), ["profileId", "username", "profileOpen", "age", "class", "major", "bio", "profilePicture", "connection", "requestId"].sort());
       }
       const serialized = JSON.stringify(data);
       assert.ok(!serialized.includes(bob.user.email));

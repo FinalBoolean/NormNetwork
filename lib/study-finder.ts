@@ -8,6 +8,12 @@ import {
 import { normalizeCourseCode } from "./companion-validation.js";
 import { LIST_SEPARATOR as COURSE_SEPARATOR, likePattern } from "./finder-query.js";
 import { PHOTO_URL } from "./profile-photo.js";
+import {
+  bioSharedWith,
+  hiddenFromOthers,
+  LISTED_VISIBILITIES,
+  viewerFor,
+} from "./profile-privacy.js";
 
 // Study Buddy Finder queries. Tables: study_finder, profiles, users,
 // companion_types, profile_photos
@@ -19,8 +25,9 @@ export const studyPhotoUrl = (userId: number) => `/finder/study/${userId}/photo`
 
 /**
  * Students who can be found on the Study Buddy Finder: they have a main
- * profile and a study partner profile, and Study partners is turned on.
- * A paused study profile (turned off on /profile/companions) stays hidden.
+ * profile that isn't "Only me" and a study partner profile, and Study partners
+ * is turned on. A paused study profile (turned off on /profile/companions)
+ * stays hidden.
  */
 function discoverableStudents(db: Db) {
   return db
@@ -29,7 +36,8 @@ function discoverableStudents(db: Db) {
     .innerJoin("users as u", "u.id", "sf.user_id")
     .innerJoin("companion_types as ct", (join) =>
       join.onRef("ct.user_id", "=", "sf.user_id").on("ct.type", "=", "study"),
-    );
+    )
+    .where("p.visibility", "in", LISTED_VISIBILITIES);
 }
 
 /** True when the stored course list contains this exact course code. */
@@ -38,7 +46,7 @@ const hasCourse = (code: string) =>
 
 /** The looking student's own courses, and whether others can find them. */
 export async function studyFinderViewer(db: Db, userId: number) {
-  const [mine, studyOn] = await Promise.all([
+  const [mine, studyOn, hidden] = await Promise.all([
     db
       .selectFrom("study_finder")
       .select("course")
@@ -50,10 +58,12 @@ export async function studyFinderViewer(db: Db, userId: number) {
       .where("user_id", "=", userId)
       .where("type", "=", "study")
       .executeTakeFirst(),
+    hiddenFromOthers(db, userId),
   ]);
   return {
     myCourses: splitList(mine?.course),
-    discoverable: Boolean(mine && studyOn),
+    discoverable: Boolean(mine && studyOn && !hidden),
+    hiddenFromOthers: hidden,
   };
 }
 
@@ -95,6 +105,11 @@ export async function findStudyBuddies(
     .select([
       "sf.user_id",
       "u.username",
+      "p.id",
+      "p.visibility",
+      "p.show_age",
+      "p.show_gender",
+      "p.show_bio",
       "p.class",
       "p.major",
       "p.bio",
@@ -129,12 +144,15 @@ export async function findStudyBuddies(
     );
   }
 
-  const rows = await query
-    .orderBy(sharedCount, "desc")
-    .orderBy(sql`lower(u.username)`)
-    .limit(pageSize + 1)
-    .offset((Math.max(page, 1) - 1) * pageSize)
-    .execute();
+  const [rows, viewer] = await Promise.all([
+    query
+      .orderBy(sharedCount, "desc")
+      .orderBy(sql`lower(u.username)`)
+      .limit(pageSize + 1)
+      .offset((Math.max(page, 1) - 1) * pageSize)
+      .execute(),
+    viewerFor(db, userId),
+  ]);
 
   const mySet = new Set(myCourses);
   const matches = rows.slice(0, pageSize).map((row): StudyMatch => {
@@ -144,7 +162,7 @@ export async function findStudyBuddies(
       username: row.username,
       class: row.class,
       major: row.major,
-      bio: row.bio,
+      bio: bioSharedWith(row, viewer) ? row.bio : null,
       subject: row.subject,
       courses,
       shared_courses: courses.filter((code) => mySet.has(code)),

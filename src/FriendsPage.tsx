@@ -23,7 +23,7 @@ export default function FriendsPageView({
     { id: "circle", title: "Your circle", people: connections.friends, empty: "Your next friendship starts with a hello. Discover students and send a request." },
   ];
   const matches = (person: DiscoveryPerson) =>
-    `${person.username} ${person.major}`.toLowerCase().includes(search.trim().toLowerCase());
+    `${person.username} ${person.major ?? ""}`.toLowerCase().includes(search.trim().toLowerCase());
 
   return (
     <div className="app-shell finder-page connections-page">
@@ -91,11 +91,15 @@ export default function FriendsPageView({
                         <PersonAvatar person={person} />
                         <div className="friend-info">
                           <h3 className="friend-name">
-                            <a href={`/users/${encodeURIComponent(person.username)}`} aria-label={`View ${person.username}'s profile`}>
-                              {person.username}
-                            </a>
+                            {person.profileOpen ? (
+                              <a href={`/users/${encodeURIComponent(person.username)}`} aria-label={`View ${person.username}'s profile`}>
+                                {person.username}
+                              </a>
+                            ) : person.username}
                           </h3>
-                          <p className="friend-detail">{person.class} · {person.major}</p>
+                          <p className="friend-detail">
+                            {person.profileOpen ? `${person.class} · ${person.major}` : "Private profile"}
+                          </p>
                         </div>
                         <ConnectionActions person={person} hasProfile={connections.hasProfile} returnTo="/friends" />
                       </article>

@@ -28,6 +28,7 @@ const NO_RESULTS: StudyFinderData = {
   hasMore: false,
   myCourses: [],
   discoverable: false,
+  hiddenFromOthers: false,
 };
 
 const plural = (count: number, word: string) =>
@@ -153,8 +154,16 @@ export default function StudyFinderPage({
   studyFinder = NO_RESULTS,
   errors = {},
 }: StudyFinderProps) {
-  const { matches, q, course, page, hasMore, myCourses, discoverable } =
-    studyFinder;
+  const {
+    matches,
+    q,
+    course,
+    page,
+    hasMore,
+    myCourses,
+    discoverable,
+    hiddenFromOthers,
+  } = studyFinder;
   const filtered = Boolean(q || course);
   const chipCourses =
     course && !myCourses.includes(course) ? [...myCourses, course] : myCourses;
@@ -175,12 +184,21 @@ export default function StudyFinderPage({
 
           <ModeTabs mode="study" />
 
-          {!discoverable && (
+          {hiddenFromOthers ? (
             <div className="alert alert-info" role="status">
-              Other students can't find you here yet.{" "}
-              <a href="/profile/study">Set up your study partner profile</a> to
-              add your courses and appear in the Study Buddy Finder.
+              Your profile is set to Only me, so other students can't find
+              you here.{" "}
+              <a href="/profile?edit=1">Change who can open your profile</a> to
+              appear in the Study Buddy Finder.
             </div>
+          ) : (
+            !discoverable && (
+              <div className="alert alert-info" role="status">
+                Other students can't find you here yet.{" "}
+                <a href="/profile/study">Set up your study partner profile</a>{" "}
+                to add your courses and appear in the Study Buddy Finder.
+              </div>
+            )
           )}
 
           {errors.course && (

@@ -48,6 +48,8 @@ export interface GamingFinderData {
   myPlatforms: string[];
   /** Whether other students can find the looking student here */
   discoverable: boolean;
+  /** The looking student's profile is "Only me", so nobody can find them */
+  hiddenFromOthers: boolean;
 }
 
 /** Link to the Gaming Partner Finder with the given filters. */

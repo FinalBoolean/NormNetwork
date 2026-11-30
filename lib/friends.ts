@@ -1,6 +1,7 @@
 import type { Kysely, Selectable, Transaction } from "kysely";
 import type { Database } from "../db/types.js";
 import { HttpError } from "../middleware/errors.js";
+import { PERSON_COLUMNS } from "./discovery.js";
 
 export type FriendRequest = Selectable<Database["friend_request"]>;
 
@@ -20,9 +21,7 @@ export function getIncomingRequests(db: Kysely<Database>, profileId: number) {
     .innerJoin("profiles", "profiles.id", "friend_request.sender_id")
     .innerJoin("users", "users.id", "profiles.user_id")
     .select([
-      "friend_request.id", "friend_request.sender_id", "friend_request.created_at",
-      "users.username", "profiles.profile_picture", "profiles.bio",
-      "profiles.age", "profiles.class", "profiles.major",
+      "friend_request.id", "friend_request.sender_id", "friend_request.created_at", ...PERSON_COLUMNS,
     ])
     .where("friend_request.receiver_id", "=", profileId)
     .where("friend_request.status", "=", "pending")
@@ -41,10 +40,7 @@ export async function getFriendList(db: Kysely<Database>, profileId: number) {
   if (!connectionIds.length) return [];
   return db.selectFrom("profiles")
     .innerJoin("users", "users.id", "profiles.user_id")
-    .select([
-      "profiles.id", "profiles.profile_picture", "profiles.bio", "users.username",
-      "profiles.age", "profiles.class", "profiles.major",
-    ])
+    .select(["profiles.id", ...PERSON_COLUMNS])
     .where("profiles.id", "in", connectionIds)
     .orderBy("users.username", "asc").orderBy("profiles.id", "asc")
     .execute();
@@ -54,10 +50,7 @@ export function getOutgoingRequests(db: Kysely<Database>, profileId: number) {
   return db.selectFrom("friend_request")
     .innerJoin("profiles", "profiles.id", "friend_request.receiver_id")
     .innerJoin("users", "users.id", "profiles.user_id")
-    .select([
-      "friend_request.id", "friend_request.receiver_id", "users.username",
-      "profiles.profile_picture", "profiles.bio", "profiles.age", "profiles.class", "profiles.major",
-    ])
+    .select(["friend_request.id", "friend_request.receiver_id", ...PERSON_COLUMNS])
     .where("friend_request.sender_id", "=", profileId)
     .where("friend_request.status", "=", "pending")
     .orderBy("users.username", "asc").orderBy("friend_request.id", "asc")

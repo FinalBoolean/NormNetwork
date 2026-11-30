@@ -97,9 +97,9 @@ function discoveryHref(query: string, page: number) {
 export default function DiscoverPage({
   currentUser: user,
   currentPath = "/discover",
-  discovery = { people: [], query: "", page: 1, hasNext: false, hasProfile: false },
+  discovery = { people: [], query: "", page: 1, hasNext: false, hasProfile: false, hiddenFromOthers: false },
 }: DiscoverPageProps) {
-  const { people, query, page, hasNext, hasProfile } = discovery;
+  const { people, query, page, hasNext, hasProfile, hiddenFromOthers } = discovery;
   const returnTo = discoveryHref(query, page);
 
   return (
@@ -122,6 +122,13 @@ export default function DiscoverPage({
                 <p>Create your profile to send and accept connection requests.</p>
               </div>
               <a className="finder-btn finder-btn-primary" href="/profile">Create your profile</a>
+            </div>
+          )}
+
+          {hiddenFromOthers && (
+            <div className="alert alert-info" role="status">
+              Your profile is set to Only me, so other students can’t find you on Discover.{" "}
+              <a href="/profile?edit=1">Change who can open your profile</a>
             </div>
           )}
 
@@ -158,11 +165,15 @@ export default function DiscoverPage({
                           {person.username}
                         </a>
                       </h3>
-                      <p>{person.class} · {person.age}</p>
+                      <p>{[person.class, person.age].filter((detail) => detail !== undefined).join(" · ")}</p>
                     </div>
                   </div>
                   <p className="discovery-major">{person.major}</p>
-                  <p className="discovery-bio">{person.bio || "Still finding the words. Say hello with a connection request."}</p>
+                  <p className="discovery-bio">
+                    {person.bio === undefined
+                      ? "Their bio isn’t shared with you. Say hello with a connection request."
+                      : person.bio || "Still finding the words. Say hello with a connection request."}
+                  </p>
                   <div className="discovery-card-actions">
                     <ConnectionActions person={person} hasProfile={hasProfile} returnTo={returnTo} />
                   </div>

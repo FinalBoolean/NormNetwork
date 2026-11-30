@@ -31,6 +31,7 @@ const NO_RESULTS: GamingFinderData = {
   myGames: [],
   myPlatforms: [],
   discoverable: false,
+  hiddenFromOthers: false,
 };
 
 const plural = (count: number, word: string) =>
@@ -156,8 +157,17 @@ export default function GamingFinderPage({
   gamingFinder = NO_RESULTS,
   errors = {},
 }: GamingFinderProps) {
-  const { matches, q, game, platform, page, hasMore, myGames, discoverable } =
-    gamingFinder;
+  const {
+    matches,
+    q,
+    game,
+    platform,
+    page,
+    hasMore,
+    myGames,
+    discoverable,
+    hiddenFromOthers,
+  } = gamingFinder;
   const filtered = Boolean(q || game || platform);
   const gameChips =
     game && !myGames.some((name) => name.toLowerCase() === game.toLowerCase())
@@ -181,12 +191,21 @@ export default function GamingFinderPage({
 
           <ModeTabs mode="gaming" />
 
-          {!discoverable && (
+          {hiddenFromOthers ? (
             <div className="alert alert-info" role="status">
-              Other students can't find you here yet.{" "}
-              <a href="/profile/gaming">Set up your gaming partner profile</a> to
-              add your games and appear in the Gaming Partner Finder.
+              Your profile is set to Only me, so other students can't find
+              you here.{" "}
+              <a href="/profile?edit=1">Change who can open your profile</a> to
+              appear in the Gaming Partner Finder.
             </div>
+          ) : (
+            !discoverable && (
+              <div className="alert alert-info" role="status">
+                Other students can't find you here yet.{" "}
+                <a href="/profile/gaming">Set up your gaming partner profile</a>{" "}
+                to add your games and appear in the Gaming Partner Finder.
+              </div>
+            )
           )}
 
           {(errors.game || errors.platform) && (

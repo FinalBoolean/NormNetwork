@@ -323,3 +323,224 @@ test("profile privacy rules", async (t) => {
     if (rollback.error) throw rollback.error;
   }
 });
+
+test("privacy settings apply on Discover, the finders, and the Friends page", async (t) => {
+  const db = createTestDatabase();
+  const migrator = createMigrator(db);
+  const migration = await migrator.migrateToLatest();
+  if (migration.error) throw migration.error;
+  const server = createApp({ db }).listen(0);
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const base = `http://localhost:${(server.address() as AddressInfo).port}`;
+
+  type Privacy = {
+    visibility: "campus" | "friends" | "private";
+    show_age?: boolean;
+    show_bio?: boolean;
+  };
+
+  // Every student is findable on Discover and both finders unless privacy hides them.
+  async function student(username: string, privacy: Privacy) {
+    const user = await db
+      .insertInto("users")
+      .values({
+        username,
+        email: `${username}@charlotte.edu`,
+        password_hash: "unused-in-this-test",
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    const profile = await db
+      .insertInto("profiles")
+      .values({
+        user_id: user.id,
+        age: 37,
+        class: "Senior",
+        gender: "Woman",
+        major: "Everywhere Studies",
+        bio: `${username}-bio-token`,
+        profile_picture: PHOTO_URL,
+        ...privacy,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto("profile_photos")
+      .values({ profile_id: profile.id, image: Buffer.from(`photo of ${username}`) })
+      .execute();
+    await db
+      .insertInto("study_finder")
+      .values({ user_id: user.id, subject: "Algorithms", course: "ITSC 2214" })
+      .execute();
+    await db
+      .insertInto("gaming_finder")
+      .values({ user_id: user.id, games: "Chess", platforms: "PC" })
+      .execute();
+    await db
+      .insertInto("companion_types")
+      .values([
+        { user_id: user.id, type: "study" },
+        { user_id: user.id, type: "gaming" },
+      ])
+      .execute();
+    const { token } = await createSession(db, user.id);
+    return { user, profile, cookie: `${SESSION_COOKIE}=${token}` };
+  }
+
+  const viewer = await student("pe_viewer", { visibility: "campus" });
+  const open = await student("pe_open", { visibility: "campus" });
+  const reserved = await student("pe_reserved", {
+    visibility: "campus",
+    show_age: false,
+    show_bio: false,
+  });
+  const stranger = await student("pe_stranger", { visibility: "friends" });
+  const friend = await student("pe_friend", { visibility: "friends" });
+  const hidden = await student("pe_hidden", { visibility: "private" });
+  const hiddenFriend = await student("pe_hidden_friend", { visibility: "private" });
+  for (const other of [friend, hiddenFriend]) {
+    await db
+      .insertInto("friends")
+      .values({
+        profile_a_id: Math.min(viewer.profile.id, other.profile.id),
+        profile_b_id: Math.max(viewer.profile.id, other.profile.id),
+      })
+      .execute();
+  }
+  await db
+    .insertInto("friend_request")
+    .values({ sender_id: hidden.profile.id, receiver_id: viewer.profile.id })
+    .execute();
+
+  function get(path: string, cookie = viewer.cookie, accept = "application/json") {
+    return fetch(base + path, { redirect: "manual", headers: { cookie, accept } });
+  }
+  async function json<T = any>(path: string, cookie = viewer.cookie): Promise<T> {
+    const response = await get(path, cookie);
+    assert.equal(response.status, 200, path);
+    return response.json();
+  }
+  function byName(people: any[], who: { user: { username: string } }) {
+    const person = people.find((row) => row.username === who.user.username);
+    assert.ok(person, `${who.user.username} is listed`);
+    return person;
+  }
+
+  try {
+    await t.test("Discover leaves out private profiles and withholds hidden details", async () => {
+      const { people } = await json("/discover");
+      assert.deepEqual(
+        people.map((person: { username: string }) => person.username).sort(),
+        ["pe_friend", "pe_open", "pe_reserved", "pe_stranger"],
+      );
+      assert.equal(byName(people, open).age, 37);
+      assert.equal(byName(people, open).bio, "pe_open-bio-token");
+
+      const shy = byName(people, reserved);
+      assert.equal("age" in shy, false);
+      assert.equal("bio" in shy, false);
+      assert.equal(shy.major, "Everywhere Studies");
+
+      const notFriend = byName(people, stranger);
+      assert.equal("age" in notFriend, false);
+      assert.equal("bio" in notFriend, false);
+      assert.equal(notFriend.profilePicture, `/discover/${stranger.profile.id}/photo`);
+
+      assert.equal(byName(people, friend).bio, "pe_friend-bio-token");
+      assert.equal(byName(people, friend).age, 37);
+
+      const html = await (await get("/discover", viewer.cookie, "text/html")).text();
+      for (const token of ["pe_hidden", "pe_reserved-bio-token", "pe_stranger-bio-token"])
+        assert.doesNotMatch(html, new RegExp(token));
+      assert.match(html, /isn’t shared with you/);
+    });
+
+    await t.test("Discover search can't find a student by a bio they hide", async () => {
+      for (const who of [reserved, stranger, hidden]) {
+        const { people } = await json(`/discover?q=${who.user.username}-bio-token`);
+        assert.deepEqual(people, [], who.user.username);
+      }
+      const { people } = await json("/discover?q=pe_friend-bio-token");
+      assert.deepEqual(people.map((person: { username: string }) => person.username), ["pe_friend"]);
+      assert.deepEqual((await json("/discover?q=pe_hidden")).people, []);
+    });
+
+    await t.test("private profile photos are not served on Discover", async () => {
+      assert.equal((await get(`/discover/${hidden.profile.id}/photo`)).status, 404);
+      assert.equal((await get(`/discover/${stranger.profile.id}/photo`)).status, 200);
+    });
+
+    for (const mode of ["study", "gaming"] as const) {
+      await t.test(`the ${mode} finder hides private students, their photos, and hidden bios`, async () => {
+        const { results } = await json(`/finder/${mode}`);
+        assert.deepEqual(
+          results.map((match: { username: string }) => match.username).sort(),
+          ["pe_friend", "pe_open", "pe_reserved", "pe_stranger"],
+        );
+        assert.equal(byName(results, open).bio, "pe_open-bio-token");
+        assert.equal(byName(results, friend).bio, "pe_friend-bio-token");
+        assert.equal(byName(results, reserved).bio, null);
+        assert.equal(byName(results, stranger).bio, null);
+        assert.equal((await get(`/finder/${mode}/${hidden.user.id}/photo`)).status, 404);
+        assert.equal((await get(`/finder/${mode}/${open.user.id}/photo`)).status, 200);
+      });
+
+      await t.test(`the ${mode} finder tells an "Only me" student nobody can find them`, async () => {
+        const own = await (await get(`/finder/${mode}`, hidden.cookie, "text/html")).text();
+        assert.match(own, /Your profile is set to Only me/);
+        assert.match(own, /href="\/profile\?edit=1"/);
+        const listed = await (await get(`/finder/${mode}`, open.cookie, "text/html")).text();
+        assert.doesNotMatch(listed, /Your profile is set to Only me/);
+      });
+    }
+
+    await t.test("Discover tells an \"Only me\" student nobody can find them", async () => {
+      assert.equal((await json("/discover", hidden.cookie)).hiddenFromOthers, true);
+      assert.equal((await json("/discover")).hiddenFromOthers, false);
+      const html = await (await get("/discover", hidden.cookie, "text/html")).text();
+      assert.match(html, /Your profile is set to Only me/);
+    });
+
+    await t.test("the Friends page shows only the username of a private friend or requester", async () => {
+      const connections = await json("/friends");
+      const privateFriend = byName(connections.friends, hiddenFriend);
+      assert.deepEqual(Object.keys(privateFriend).sort(), [
+        "connection", "profileId", "profileOpen", "profilePicture", "requestId", "username",
+      ]);
+      assert.equal(privateFriend.profileOpen, false);
+      assert.equal(privateFriend.profilePicture, null);
+      const requester = connections.incoming[0];
+      assert.equal(requester.username, "pe_hidden");
+      assert.equal(requester.profileOpen, false);
+      assert.equal("bio" in requester, false);
+      assert.equal(typeof requester.requestId, "number");
+      assert.equal(byName(connections.friends, friend).bio, "pe_friend-bio-token");
+
+      const html = await (await get("/friends", viewer.cookie, "text/html")).text();
+      assert.doesNotMatch(html, /pe_hidden_friend-bio-token|pe_hidden-bio-token/);
+      assert.doesNotMatch(html, /href="\/users\/pe_hidden(_friend)?"/);
+      assert.match(html, /href="\/users\/pe_friend"/);
+      assert.match(html, /Private profile/);
+      assert.match(html, new RegExp(`action="/friends/requests/${requester.requestId}/accept"`));
+    });
+
+    await t.test("the original friend APIs withhold private details too", async () => {
+      const [request] = await json("/friends/request");
+      assert.equal(request.username, "pe_hidden");
+      assert.equal(request.bio, null);
+      assert.equal(request.profile_picture, null);
+      const list = await json("/friends/list");
+      const privateFriend = byName(list, hiddenFriend);
+      assert.equal(privateFriend.bio, null);
+      assert.equal(privateFriend.profile_picture, null);
+      assert.equal(byName(list, friend).bio, "pe_friend-bio-token");
+    });
+  } finally {
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
+    const rollback = await migrator.migrateTo(NO_MIGRATIONS);
+    await db.destroy();
+    if (rollback.error) throw rollback.error;
+  }
+});
