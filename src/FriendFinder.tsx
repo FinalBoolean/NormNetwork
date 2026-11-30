@@ -7,9 +7,9 @@ import {
   type SessionUser,
 } from "./AppShell.js";
 import type { FinderData, FriendCandidate } from "./finder.js";
+import { ConnectionActions } from "./ConnectionActions.js";
 import {
   CandidatePhoto,
-  ConnectButton,
   EMPTY_FINDER,
   FinderStatus,
   candidateName,
@@ -26,6 +26,9 @@ type FriendFinderProps = {
 
 const FILTERS = ["For you", "Music", "Outdoors"] as const;
 const PATH = "/finder/friends";
+// Connect comes back here with a notice; the student then drops out of the
+// finder because friends and pending requests aren't shown.
+const RETURN_TO = `${PATH}?sent=1`;
 
 export default function FriendFinderPage({
   currentUser: user,
@@ -207,14 +210,14 @@ export default function FriendFinderPage({
                         <img src="/assets/finder/pass.svg" alt="" width={20} height={20} />
                         Pass
                       </button>
-                      <ConnectButton
-                        candidate={current}
+                      <ConnectionActions
+                        person={current}
                         hasProfile={finder.hasProfile}
-                        returnTo={PATH}
+                        returnTo={RETURN_TO}
                       >
                         <img src="/assets/finder/connect.svg" alt="" width={20} height={20} />
                         Connect
-                      </ConnectButton>
+                      </ConnectionActions>
                       <a href={profileHref(current)} className="finder-btn finder-btn-secondary">
                         <img
                           src="/assets/finder/profile-info.svg"
@@ -253,14 +256,14 @@ export default function FriendFinderPage({
                     <span>Pass</span>
                   </div>
                   <div className="finder-swipe-action">
-                    <ConnectButton
-                      candidate={current}
+                    <ConnectionActions
+                      person={current}
                       hasProfile={finder.hasProfile}
-                      returnTo={PATH}
+                      returnTo={RETURN_TO}
                       className="finder-icon-btn finder-icon-btn-primary"
                     >
                       <img src="/assets/finder/connect.svg" alt="" width={28} height={28} />
-                    </ConnectButton>
+                    </ConnectionActions>
                     <span className="is-emphasis">Connect</span>
                   </div>
                   <div className="finder-swipe-action">

@@ -158,12 +158,35 @@ test("friend finder shows real students", async (t) => {
       assert.equal(res.headers.get("location"), "/friends?sent=1");
     });
 
+    await t.test("the card's Connect uses Discover's route and comes back to the finder", async () => {
+      const { html, data } = await finder("/finder/friends");
+      const current = data.finder.candidates[0];
+      assert.equal(current.connection, "none");
+      // Desktop and mobile buttons both post to the same place.
+      const actions = [...html.matchAll(/<form[^>]*action="(\/friends\/[^"]+)"/g)].map((match) => match[1]);
+      assert.deepEqual(actions, [`/friends/requests/${current.profileId}`, `/friends/requests/${current.profileId}`]);
+      assert.doesNotMatch(html, /name="receiver_id"/);
+      assert.match(html, /name="returnTo" value="\/finder\/friends\?sent=1"/);
+
+      const res = await fetch(base + actions[0], {
+        method: "POST",
+        redirect: "manual",
+        headers: { cookie: viewer.cookie, accept: "text/html" },
+        body: new URLSearchParams({ returnTo: "/finder/friends?sent=1" }),
+      });
+      assert.equal(res.status, 303);
+      assert.equal(res.headers.get("location"), "/finder/friends?sent=1");
+      const after = await finder("/finder/friends?sent=1");
+      assert.equal(after.data.notice, "Friend request sent.");
+      assert.ok(!usernames(after.data.finder).includes(current.username));
+    });
+
     await t.test("students without a profile are asked to create one", async () => {
       const { html, data } = await finder("/finder/friends", noProfile.cookie);
       assert.equal(data.finder.hasProfile, false);
       assert.ok(data.finder.candidates.length > 0);
       assert.match(html, /Create your profile/);
-      assert.doesNotMatch(html, /action="\/friends\/requests"/);
+      assert.doesNotMatch(html, /action="\/friends\/requests/);
     });
   } finally {
     await new Promise<void>((resolve, reject) =>

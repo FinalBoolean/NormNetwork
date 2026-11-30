@@ -8,7 +8,7 @@ import type {
 import type { StudyFinderData } from "./study-finder.js";
 import type { GamingFinderData } from "./gaming-finder.js";
 import type { FinderData } from "./finder.js";
-import type { ConnectionsData, DiscoveryData } from "./discovery.js";
+import type { ConnectionsData, DiscoveryData, Relationship } from "./discovery.js";
 import { useState } from "react";
 import FriendFinderPage from "./FriendFinder.js";
 import StudyFinderPage from "./StudyFinder.js";
@@ -38,6 +38,8 @@ export interface PageProps {
   connections?: ConnectionsData;
   profile?: Profile | null;
   person?: PublicProfile;
+  /** Connect control on another student's profile page. */
+  relationship?: Relationship;
   editingProfile?: boolean;
   companionTypes?: CompanionType[];
   studyProfile?: StudyProfile | null;
