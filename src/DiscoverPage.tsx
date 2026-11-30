@@ -128,14 +128,20 @@ export default function DiscoverPage({
           <form className="discovery-search" method="get" action="/discover" role="search">
             <label htmlFor="discover-search">Search students</label>
             <div className="discovery-search-controls">
-              <input
-                id="discover-search"
-                type="search"
-                name="q"
-                defaultValue={query}
-                placeholder="Username, major, or something in their bio"
-                maxLength={100}
-              />
+              <span className="discovery-search-field">
+                <svg className="discovery-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  id="discover-search"
+                  type="search"
+                  name="q"
+                  defaultValue={query}
+                  placeholder="Username, major, or something in their bio"
+                  maxLength={100}
+                />
+              </span>
               <button className="finder-btn finder-btn-primary" type="submit">Search</button>
               {query && <a className="discovery-clear" href="/discover">Clear</a>}
             </div>
@@ -158,7 +164,11 @@ export default function DiscoverPage({
                           {person.username}
                         </a>
                       </h3>
-                      <p>{person.class} · {person.age}</p>
+                      <p className="discovery-meta">
+                        <span>{person.class}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{person.age}</span>
+                      </p>
                     </div>
                   </div>
                   <p className="discovery-major">{person.major}</p>
