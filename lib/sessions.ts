@@ -103,3 +103,35 @@ export function cookieOptions(): CookieOptions {
     path: "/",
   };
 }
+
+/** Signs a user out everywhere except the session with this token. */
+export async function deleteOtherSessions(
+  db: Kysely<Database>,
+  userId: number,
+  keepToken: string | undefined,
+) {
+  let query = db.deleteFrom("sessions").where("user_id", "=", userId);
+  if (keepToken) query = query.where("token_hash", "!=", hashToken(keepToken));
+  const result = await query.executeTakeFirst();
+  return Number(result.numDeletedRows ?? 0);
+}
+
+/** Active (unexpired) sessions for a user, including the current one. */
+export async function countSessions(db: Kysely<Database>, userId: number, now = new Date()) {
+  const row = await db
+    .selectFrom("sessions")
+    .select((eb) => eb.fn.countAll<string | number>().as("count"))
+    .where("user_id", "=", userId)
+    .where("expires_at", ">", now)
+    .executeTakeFirstOrThrow();
+  return Number(row.count);
+}
+
+/** Removes every expired session. server.ts runs this every hour. */
+export async function deleteExpiredSessions(db: Kysely<Database>, now = new Date()) {
+  const result = await db
+    .deleteFrom("sessions")
+    .where("expires_at", "<=", now)
+    .executeTakeFirst();
+  return Number(result.numDeletedRows ?? 0);
+}

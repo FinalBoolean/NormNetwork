@@ -36,8 +36,12 @@ export interface Database {
   };
   friend_finder: {
     user_id: number;
+    // Comma-separated interests, e.g. "Hiking, Coffee"
     interest: string;
-    preferred_gender: string;
+    // Comma-separated places they like to go (migration 021)
+    hangouts: string | null;
+    // Not asked for by the form; kept from the Sprint 1 schema
+    preferred_gender: string | null;
   };
   companion_types: {
     user_id: number;
@@ -76,11 +80,17 @@ export interface Database {
   threads: {
     id: Generated<number>;
     profile_id: number;
+    // One of THREAD_CATEGORIES in src/threads.ts (checked by migration 020)
     category: string;
     title: string;
     body: string;
     created_at: Timestamp;
     updated_at: Timestamp;
+  };
+  thread_likes: {
+    thread_id: number;
+    profile_id: number;
+    created_at: Timestamp;
   };
   threads_reply: {
     id: Generated<number>;

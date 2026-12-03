@@ -8,17 +8,23 @@ import {
   DATING_INTERESTS,
   GAME_NAME_MAX,
   GAMING_LIMITS,
+  HANGOUT_MAX,
+  INTEREST_MAX,
   MAX_COURSES,
+  MAX_HANGOUTS,
+  MAX_INTERESTS,
   MAX_DATING_AGE,
   MAX_GAMES,
   MIN_DATING_AGE,
   PLATFORMS,
   PLAY_STYLES,
   STUDY_LIMITS,
+  SUGGESTED_INTERESTS,
   VOICE_CHAT,
   splitList,
   type CompanionType,
   type DatingPreferences,
+  type FriendProfile,
   type GamingProfile,
   type StudyProfile,
 } from "./companions.js";
@@ -358,6 +364,80 @@ export function CompanionTypesPage(props: PageProps) {
   );
 }
 
+// ---------- Friend profile ----------
+
+const isSuggested = (interest: string) =>
+  SUGGESTED_INTERESTS.some((s) => s.toLowerCase() === interest.toLowerCase());
+
+export function FriendProfilePage(props: PageProps) {
+  const { friendProfile: row, values, errors = {} } = props;
+  const interests = splitList(values ? values.interests : row?.interest);
+  const picked = interests.filter(isSuggested).map((interest) =>
+    SUGGESTED_INTERESTS.find((s) => s.toLowerCase() === interest.toLowerCase())!,
+  );
+  const initial: Values = {
+    // Only the interests that aren't quick picks go in the text box.
+    interests: interests.filter((interest) => !isSuggested(interest)).join(", "),
+    hangouts: values ? (values.hangouts ?? "") : (row?.hangouts ?? ""),
+  };
+  return (
+    <CompanionLayout
+      props={props}
+      mode="friends"
+      eyebrow="FRIEND PROFILE"
+      heading={row ? "Edit your friend profile" : "Set up your friend profile"}
+      intro="Share what you're into and where you like to go, so Niners with the same interests can find you."
+    >
+      <form
+        className="form profile-form"
+        method="post"
+        action="/profile/friends"
+        noValidate
+      >
+        <ChoiceGroup
+          name="interests"
+          legend="Interests"
+          variant="pill"
+          selected={picked}
+          errors={{}}
+          choices={SUGGESTED_INTERESTS.map((interest) => ({
+            value: interest,
+            label: interest,
+          }))}
+        />
+        <TextField
+          name="interests"
+          label="Add your own (optional)"
+          placeholder="Thrifting, Rock climbing"
+          wide
+          autoComplete="off"
+          hint={`Separate with commas. Up to ${MAX_INTERESTS} interests in all, ${INTEREST_MAX} characters each.`}
+          initial={initial}
+          errors={errors}
+        />
+        <TextField
+          name="hangouts"
+          label="Places you like to go (optional)"
+          placeholder="Atkins Library, the Greenway, NoDa"
+          wide
+          autoComplete="off"
+          hint={`Separate with commas. Up to ${MAX_HANGOUTS} places, ${HANGOUT_MAX} characters each. Don't list your dorm or address.`}
+          initial={initial}
+          errors={errors}
+        />
+        <FormActions saveLabel="Save friend profile" />
+      </form>
+      {row && (
+        <RemoveForm
+          action="/profile/friends/delete"
+          label="Remove friend profile"
+          description="Deletes these details and turns off Friends."
+        />
+      )}
+    </CompanionLayout>
+  );
+}
+
 // ---------- Study partner profile ----------
 
 export function StudyProfilePage(props: PageProps) {
@@ -645,12 +725,17 @@ export function DatingPreferencesPage(props: PageProps) {
 // ---------- Summary on the profile page ----------
 
 type Card = {
-  type: Exclude<CompanionType, "friends">;
+  type: CompanionType;
   title: string;
   href: string;
   details: [string, string | null | undefined][] | null;
   note?: string;
 };
+
+const friendDetails = (row: FriendProfile): Card["details"] => [
+  ["Interests", row.interest],
+  ["Hangs out at", row.hangouts],
+];
 
 const studyDetails = (row: StudyProfile): Card["details"] => [
   ["Subject", row.subject],
@@ -678,14 +763,21 @@ const datingDetails = (row: DatingPreferences): Card["details"] => [
 
 export function LookingForOverview({
   companionTypes = [],
+  friendProfile,
   studyProfile,
   gamingProfile,
   datingPreferences,
 }: Pick<
   PageProps,
-  "companionTypes" | "studyProfile" | "gamingProfile" | "datingPreferences"
+  "companionTypes" | "friendProfile" | "studyProfile" | "gamingProfile" | "datingPreferences"
 >) {
   const cards: Card[] = [
+    {
+      type: "friends",
+      title: "Friend profile",
+      href: "/profile/friends",
+      details: friendProfile ? friendDetails(friendProfile) : null,
+    },
     {
       type: "study",
       title: "Study partner profile",

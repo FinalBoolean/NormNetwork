@@ -56,12 +56,15 @@ export function FinderStatus({
   hasCurrent,
   path,
   noun,
+  filtered = false,
 }: {
   finder: FinderData;
   notice?: string;
   hasCurrent: boolean;
   path: string;
   noun: string;
+  /** A search or filter is on, so an empty page means "no matches". */
+  filtered?: boolean;
 }) {
   const reachedEnd = finder.candidates.length > 0 && !hasCurrent;
   return (
@@ -98,18 +101,24 @@ export function FinderStatus({
           {!hasCurrent && (
             <section className="discovery-empty">
               <h2>
-                {reachedEnd ? "You’ve seen everyone for now." : `No ${noun} yet.`}
+                {reachedEnd
+                  ? "You’ve seen everyone for now."
+                  : filtered
+                    ? "No one matches those filters yet."
+                    : `No ${noun} yet.`}
               </h2>
               <p>
                 {reachedEnd
                   ? "Check back later, or look around Discover."
-                  : "When students turn this on in their profile, they’ll show up here."}
+                  : filtered
+                    ? "Try another interest or search."
+                    : "When students turn this on in their profile, they’ll show up here."}
               </p>
               <a
                 className="finder-btn finder-btn-secondary"
-                href={reachedEnd ? path : "/discover"}
+                href={reachedEnd ? path : filtered ? "/finder/friends" : "/discover"}
               >
-                {reachedEnd ? "Start over" : "Browse Discover"}
+                {reachedEnd ? "Start over" : filtered ? "See everyone" : "Browse Discover"}
               </a>
             </section>
           )}

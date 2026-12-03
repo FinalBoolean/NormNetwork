@@ -1,9 +1,42 @@
 # Norm's Network
 ## Description
 Welcome to Norm's Network, a hub for UNCC Students who are looking for people to talk to. Whether it be as a study buddy, a gaming partner, or a friend, NormsNetwork allows UNCC students to create a main profile for finding friends and navigate other parts of app to find the specific part they want and add information depending on the section they chose. Unlike other UNCC social networks, NormsNetwork seamlessly blends everything in one place so UNCC students don't have to go searching through tons of different apps to try and find people to communicate with.
-## Sprint 3 Progress
-Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 2 added accounts, profiles, and a finished design for every page. Sprint 3 connected students to each other: they can say what kind of companion they're looking for, find real students on Discover and the Study Buddy and Gaming Partner finders, send and answer friend requests, open each other's profiles, and choose who can see their own profile.
+## Sprint 4 Progress
+Sprint 4 finished the last two features that showed sample data, added account settings and the policy pages that sign-up already promised, added demo data for presentations, and hardened the app as if real students would use it.
 ### Completed this sprint
+**Public Threads** (`/threads`; migration 020)
+- Post a thread under Study, Gaming, Friends, or General, with a title and details
+- Read the newest threads first, filter by category, and page through older ones
+- Reply, like or unlike, edit your own threads (marked "edited"), and delete your threads and replies; a thread's author can also remove replies on it
+- Threads are only shown to signed-in students; posting needs a profile
+- Author names link to their profile, and show their photo, only when their privacy settings allow it
+- Limits: 10 new threads and 60 replies per student per hour
+**Friend Finder** (`/finder/friends`, `/profile/friends`; migration 021)
+- New friend profile: pick interests from quick picks or add your own, and list places you like to go
+- Search by interest, major, class, or favorite place, and filter by any of your interests
+- Students with the most interests in common come first; cards show where they like to hang out
+**Account settings** (`/account`)
+- Change your password (signs out every other device)
+- Sign out everywhere else
+- Delete your whole account, not just your profile, after confirming your username and password
+**Demo data for presentations** (`npm run db:seed`)
+- Ten sample students from the designs (Maya, Aisha, Jordan, Leo, and more), four with profile photos, each with friend, study, and gaming profiles
+- Seven threads across every category, with replies and likes
+- A demo account, **norm**, with two friends, two requests to answer, and one sent request
+- With `DEMO_MODE=1`, the log-in and sign-up pages show a **Log in as norm** button
+**Policy pages**: Community Guidelines (`/guidelines`), Privacy Policy (`/privacy`), and Terms of Service (`/terms`), linked from sign-up and every sidebar
+**Production hardening**
+- Security headers on every response, including a strict Content-Security-Policy (only the site's own scripts run) and HSTS in production
+- Log-in attempts are limited per network and per account (10 wrong passwords locks that account for 15 minutes); sign-ups, friend requests, and posts are limited too
+- Malformed or oversized request bodies get a 400 or 413 instead of a 500
+- The database pool survives dropped connections instead of crashing the server, and slow queries time out after 15 seconds
+- Graceful shutdown on deploys, hourly cleanup of expired sessions, one log line per request (no query strings)
+- Built JavaScript is cached for a year (its file name changes with each build); other static files for an hour
+- `robots.txt` keeps signed-in pages out of search engines
+**Testing**: 255 automated tests in 18 files, all passing on PGlite and on a real PostgreSQL server
+## Sprint 3 recap
+Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 2 added accounts, profiles, and a finished design for every page. Sprint 3 connected students to each other: they can say what kind of companion they're looking for, find real students on Discover and the Study Buddy and Gaming Partner finders, send and answer friend requests, open each other's profiles, and choose who can see their own profile.
+### Completed in Sprint 3
 **What you're looking for, and partner profiles** (PR #41; issues #18, #19, #20, #21)
 - Choose any mix of Friends, Study partners, Gaming partners, and Dating at `/profile/companions`
 - Study partner profile: subject, up to 5 courses, what you need help with, when you can meet, and a favorite study spot
@@ -41,20 +74,24 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 | Home | `/` | Working |
 | Profile | `/profile` | Working, including privacy settings, pausing, and deleting your profile (login required) |
 | What you're looking for | `/profile/companions` | Working (login required) |
+| Friend profile | `/profile/friends` | Working: interests and favorite places (login required) |
 | Study partner profile | `/profile/study` | Working (login required) |
 | Gaming partner profile | `/profile/gaming` | Working (login required) |
 | Dating preferences | `/profile/dating` | Working, 18+ only (login required) |
 | Student profile | `/users/:username` | Working, follows the student's privacy settings; Connect, Accept/Decline, or your current status (login required) |
 | Discover | `/discover` | Search student profiles and send connection requests; follows each student's privacy settings (login required) |
-| Friend Finder | `/finder/friends` | Shows one real student once the `friend-finder-profile-link` PR is merged; logged-out visitors see sample data |
+| Friend Finder | `/finder/friends` | Working: real students one at a time, search, interest filters, and Connect; follows privacy settings (login required to see students) |
 | Study Buddy Finder | `/finder/study` | Working: real students, search, course filters, and Connect on each card; follows privacy settings (login required) |
 | Gaming Partner Finder | `/finder/gaming` | Working: real students, search, game and platform filters, and Connect on each card; follows privacy settings (login required) |
-| Public Threads | `/threads` | Design complete, shows sample data |
+| Public Threads | `/threads`, `/threads/:id` | Working: post, filter by category, reply, like, edit, and delete (login required to read) |
 | Friends | `/friends` | Incoming and sent requests, accept/decline, and accepted friends; private profiles show only a username (login required) |
+| Account settings | `/account` | Change password, sign out other devices, delete account (login required) |
+| Policies | `/guidelines`, `/privacy`, `/terms` | Working (public) |
 ### Still to build
-- Connect the Friend Finder to its own table (`friend_finder`: interests and hangouts), with search and interest filters
-- Posting threads and replies (`threads`, `threads_reply` tables)
-- Pronouns and concentration on the profile, which are listed in Intended Features but not in the form yet
+- **Email verification.** Sign-up checks for a UNC Charlotte address but doesn't yet confirm the student owns it, so someone could register with another student's email. This needs an email provider (for example Resend or SendGrid) and is the most important item before a wide launch. Password reset needs the same provider.
+- **Reporting and blocking.** The guidelines ask students to report problems by email (`CONTACT_EMAIL`); there is no in-app report button, block list, or moderator view yet.
+- Emoji reactions on threads (likes are done)
+- Concentration on the main profile
 ## Intended Features
  ### Account & Verification
  - Sign-up with your verified UNC Charlotte email to ensure that only real UNCC students can join
@@ -89,31 +126,67 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 - **GitHub Actions for automated tests against PostgreSQL, and deploys to Render**
 - **Render for hosting (web service + managed PostgreSQL)**
 ## Database
-The database has thirteen tables, created by the 19 migrations in `migrations/`:
+The database has fourteen tables, created by the 21 migrations in `migrations/`:
 | Table | Purpose |
 |---|---|
 | `users` | Accounts: username, email, and password hash |
 | `profiles` | Each student's main profile, including who can see it |
 | `profile_photos` | Validated profile photo uploads |
 | `companion_types` | What each student is looking for: friends, study, gaming, dating |
-| `friend_finder` | Friend Finder entries |
+| `friend_finder` | Friend profiles: interests and favorite places |
 | `study_finder` | Study partner profiles |
 | `gaming_finder` | Gaming partner profiles |
 | `dating_preferences` | Dating preferences (18+ only) |
 | `threads` | Public threads |
 | `threads_reply` | Replies to threads |
+| `thread_likes` | Who liked each thread (added in Sprint 4) |
 | `friend_request` | Friend requests and their status |
 | `friends` | Accepted friendships |
 | `sessions` | Login sessions (added in Sprint 2) |
 ![Entity relationship diagram](erd.png)
 The diagram was made in Sprint 1, so it doesn't show the `sessions`, `profile_photos`, `companion_types`, or `dating_preferences` tables,
 the columns migrations 013 and 014 added to `study_finder` and `gaming_finder`, the friend request rules from migration 016,
-or the columns migrations 017, 018, and 019 added to `profiles` (privacy, pronouns, and pausing).
+the columns migrations 017, 018, and 019 added to `profiles` (privacy, pronouns, and pausing),
+or the `thread_likes` table and thread rules from migration 020 and the friend profile changes from migration 021.
 ## Setup/Run Instructions
+You need Node.js 22.12 or newer and Docker (for the local PostgreSQL database).
 ### 1. Clone the repository
 ```bash
 git clone https://github.com/FinalBoolean/NormNetwork.git
 cd NormNetwork
+```
+### 2. Install dependencies and configure
+```bash
+npm ci
+cp .env.example .env
+```
+To sign up locally with a non-campus address, add its domain to `ALLOWED_EMAIL_DOMAINS` in `.env`.
+### 3. Start the database and run migrations
+```bash
+npm run db:up       # PostgreSQL 17 in Docker, on localhost:5432
+npm run db:migrate  # creates every table
+```
+`npm run db:status` lists applied migrations, `npm run db:rollback` undoes the last one, and `npm run db:down` stops the database.
+### 4. Add the demo data (for presenting)
+```bash
+npm run db:seed
+```
+This adds the sample students, threads, and connections. With `DEMO_MODE=1` in `.env` (the default in `.env.example`), the log-in page has a **Log in as norm** button; the password for every demo account is `niners-demo`.
+
+Before presenting, run `npm run db:seed -- --reset` to undo anything you changed while practicing: it deletes the demo accounts and everything they made, then adds them again with fresh timestamps. `npm run db:seed -- --clear` removes them without adding them back. Accounts you made yourself are never touched; demo accounts are the ones with an `@demo.test` email.
+### 5. Run the app
+```bash
+npm run dev
+```
+Open <http://localhost:3000>. Pages reload as you edit. <http://localhost:3000/health> shows whether the database is connected.
+### 6. Test and build
+```bash
+npm test        # every test, on an in-memory PostgreSQL (PGlite); no Docker needed
+npm run build   # type-checks, then bundles the browser code into dist/
+```
+To run the tests against a real PostgreSQL database like CI does, set `TEST_DATABASE_URL` to an empty database first. This also runs two concurrency tests that PGlite skips.
+
+To try the production build locally: `npm run build`, then `NODE_ENV=production npm start`. Production sets Secure cookies, so log-in only works over HTTPS (or on `localhost` in most browsers).
 
 ## Deployment
 The app deploys to Render (Node web service and managed PostgreSQL 17) from `render.yaml`. Every push to `main` is built and tested by GitHub Actions, and deployed only if the tests pass; migrations run automatically on deploy. See [DEPLOYMENT.md](DEPLOYMENT.md) for the one-time setup, required secrets, and why Render was chosen over Vercel.

@@ -18,9 +18,14 @@ export async function companionTypesFor(db: Db, userId: number) {
 
 /** Everything the profile page shows about what a student is looking for. */
 export async function companionData(db: Db, userId: number) {
-  const [companionTypes, studyProfile, gamingProfile, datingPreferences] =
+  const [companionTypes, friendProfile, studyProfile, gamingProfile, datingPreferences] =
     await Promise.all([
       companionTypesFor(db, userId),
+      db
+        .selectFrom("friend_finder")
+        .selectAll()
+        .where("user_id", "=", userId)
+        .executeTakeFirst(),
       db
         .selectFrom("study_finder")
         .selectAll()
@@ -39,6 +44,7 @@ export async function companionData(db: Db, userId: number) {
     ]);
   return {
     companionTypes,
+    friendProfile: friendProfile ?? null,
     studyProfile: studyProfile ?? null,
     gamingProfile: gamingProfile ?? null,
     datingPreferences: datingPreferences ?? null,
