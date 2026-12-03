@@ -1,4 +1,4 @@
-import type { Kysely } from "kysely";
+import { sql, type Kysely } from "kysely";
 import type { Database } from "../db/types.js";
 import { splitList } from "../src/companions.js";
 import {
@@ -7,7 +7,12 @@ import {
   type FinderData,
 } from "../src/finder.js";
 import { connectionWith, ownProfile, relationships } from "./discovery.js";
-import { presentProfile, type ProfileRecord } from "./profile-privacy.js";
+import { LIST_SEPARATOR, likePattern } from "./finder-query.js";
+import {
+  hiddenFromOthers,
+  presentProfile,
+  type ProfileRecord,
+} from "./profile-privacy.js";
 
 type Db = Kysely<Database>;
 
@@ -16,26 +21,68 @@ function inCommon(theirs: string[], mine: string[]) {
   return theirs.filter((item) => own.has(item.toLowerCase()));
 }
 
+/** The viewer's interests, and whether other students can find them here. */
+async function friendFinderViewer(db: Db, userId: number) {
+  const [mine, friendsOn, hidden] = await Promise.all([
+    db
+      .selectFrom("friend_finder")
+      .select("interest")
+      .where("user_id", "=", userId)
+      .executeTakeFirst(),
+    db
+      .selectFrom("companion_types")
+      .select("type")
+      .where("user_id", "=", userId)
+      .where("type", "=", "friends")
+      .executeTakeFirst(),
+    hiddenFromOthers(db, userId),
+  ]);
+  return {
+    myInterests: splitList(mine?.interest),
+    hasFriendProfile: Boolean(mine),
+    discoverable: Boolean(friendsOn && !hidden),
+    hiddenFromOthers: hidden,
+  };
+}
+
 /**
  * Students who turned on Friends in their profile and whose profiles the
  * viewer may see. Private and paused profiles are skipped, and age, gender, and bio
  * follow each student's privacy settings. Friends and students with a
  * pending request are left out, since they already appear on the Friends page.
+ *
+ * - `interest`: only students who listed this interest (any letter case)
+ * - `q`: search username, major, class, interests, and favorite places
+ *   (never bios, which may be hidden from the viewer)
+ *
+ * Students with the most interests in common come first, then the newest.
  */
 export async function findCandidates(
   db: Db,
   viewerUserId: number,
+  { q = "", interest = "" }: { q?: string; interest?: string } = {},
 ): Promise<FinderData> {
-  const me = await ownProfile(db, viewerUserId);
+  const [me, viewer] = await Promise.all([
+    ownProfile(db, viewerUserId),
+    friendFinderViewer(db, viewerUserId),
+  ]);
   const relations = me ? await relationships(db, me.id) : { friends: [], requests: [] };
   const excluded = new Set<number>();
   for (const row of relations.friends) excluded.add(row.profile_a_id).add(row.profile_b_id);
   for (const row of relations.requests) excluded.add(row.sender_id).add(row.receiver_id);
 
+  const myList = viewer.myInterests.map((item) => item.toLowerCase()).join(LIST_SEPARATOR);
+  const sharedCount = sql<number>`cardinality(array(
+    select unnest(string_to_array(lower(coalesce(friend_finder.interest, '')), ${LIST_SEPARATOR}))
+    intersect
+    select unnest(string_to_array(${myList}::text, ${LIST_SEPARATOR}))
+  ))`;
+
   let query = db
     .selectFrom("profiles")
     .innerJoin("users", "users.id", "profiles.user_id")
     .innerJoin("companion_types", "companion_types.user_id", "profiles.user_id")
+    .leftJoin("friend_finder", "friend_finder.user_id", "profiles.user_id")
     .select([
       "profiles.id",
       "profiles.user_id",
@@ -51,46 +98,52 @@ export async function findCandidates(
       "profiles.show_bio",
       "profiles.paused",
       "users.username",
+      "friend_finder.interest",
+      "friend_finder.hangouts",
     ])
     .where("companion_types.type", "=", "friends")
     .where("profiles.user_id", "!=", viewerUserId)
     .where("profiles.visibility", "!=", "private")
     .where("profiles.paused", "=", false);
   if (excluded.size) query = query.where("profiles.id", "not in", [...excluded]);
+
+  const wanted = interest.trim().toLowerCase();
+  if (wanted)
+    query = query.where(
+      sql<boolean>`${wanted} = any(string_to_array(lower(friend_finder.interest), ${LIST_SEPARATOR}))`,
+    );
+  const text = q.trim();
+  if (text) {
+    const pattern = likePattern(text);
+    query = query.where((eb) =>
+      eb.or([
+        eb("users.username", "ilike", pattern),
+        eb("profiles.major", "ilike", pattern),
+        eb("profiles.class", "ilike", pattern),
+        eb("friend_finder.interest", "ilike", pattern),
+        eb("friend_finder.hangouts", "ilike", pattern),
+      ]),
+    );
+  }
+
   // Fetch extra rows in case some profiles turn out not to be visible.
-  const rows: ProfileRecord[] = await query
-    .orderBy("profiles.id", "desc")
-    .limit(FINDER_LIMIT * 2)
-    .execute();
-
-  const result = (candidates: FinderCandidate[]): FinderData => ({
-    signedIn: true,
-    hasProfile: !!me,
-    // Most in common first; the sort is stable, so ties stay newest first.
-    candidates: candidates
-      .sort((a, b) => b.shared.length - a.shared.length)
-      .slice(0, FINDER_LIMIT),
-  });
-  if (!rows.length) return result([]);
-
-  const [entries, mine] = await Promise.all([
-    db.selectFrom("friend_finder").selectAll()
-      .where("user_id", "in", rows.map((row) => row.user_id)).execute(),
-    db.selectFrom("friend_finder").select("interest")
-      .where("user_id", "=", viewerUserId).executeTakeFirst(),
-  ]);
-  const byUser = new Map(entries.map((entry) => [entry.user_id, entry]));
-  const myInterests = splitList(mine?.interest);
+  const rows: (ProfileRecord & { interest: string | null; hangouts: string | null })[] =
+    await query
+      .orderBy(sharedCount, "desc")
+      .orderBy("profiles.id", "desc")
+      .limit(FINDER_LIMIT * 2)
+      .execute();
 
   const noFriends = new Set<number>();
   const candidates: FinderCandidate[] = [];
   for (const row of rows) {
+    if (candidates.length >= FINDER_LIMIT) break;
     const person = presentProfile(row, {
       userId: viewerUserId,
       friendProfileIds: noFriends,
     });
     if (!person) continue;
-    const interests = splitList(byUser.get(row.user_id)?.interest);
+    const interests = splitList(row.interest);
     candidates.push({
       kind: "friends",
       profileId: row.id,
@@ -105,8 +158,16 @@ export async function findCandidates(
       bio: person.bio,
       hidden: person.hidden,
       interests,
-      shared: inCommon(interests, myInterests),
+      hangouts: splitList(row.hangouts),
+      shared: inCommon(interests, viewer.myInterests),
     });
   }
-  return result(candidates);
+  return {
+    signedIn: true,
+    hasProfile: !!me,
+    candidates,
+    q: text,
+    interest: interest.trim(),
+    ...viewer,
+  };
 }

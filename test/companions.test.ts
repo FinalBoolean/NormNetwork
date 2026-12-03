@@ -119,7 +119,7 @@ test("companion types, partner profiles, and dating preferences", async (t) => {
 
   try {
     await t.test("every route needs a session", async () => {
-      for (const path of ["/companions", "/study", "/gaming", "/dating"]) {
+      for (const path of ["/companions", "/friends", "/study", "/gaming", "/dating"]) {
         for (const method of ["GET", "PUT", "DELETE"])
           assert.equal(
             (await api(path, method, method === "PUT" ? {} : undefined, ""))
@@ -507,6 +507,55 @@ test("companion types, partner profiles, and dating preferences", async (t) => {
       assert.deepEqual(await types(), []);
       assert.equal((await api("/dating", "DELETE", undefined, bob.cookie)).status, 200);
       assert.deepEqual(await types(bob.cookie), []);
+    });
+
+    await t.test("friend profiles combine quick picks with typed interests", async () => {
+      for (const invalid of [
+        {},
+        { interests: "" },
+        { interests: Array.from({ length: 9 }, (_, i) => `Thing ${i}`) },
+        { interests: "x".repeat(31) },
+        { interests: "Music", hangouts: "a, b, c, d, e, f" },
+        { interests: 5 },
+      ]) {
+        const res = await api("/friends", "PUT", invalid);
+        assert.equal(res.status, 400, JSON.stringify(invalid));
+      }
+      // Quick-pick checkboxes and the text box share one field name.
+      const saved = await form("/profile/friends", [
+        ["interests", "Music"],
+        ["interests", "Hiking"],
+        ["interests", "Thrifting, music , Rock climbing"],
+        ["hangouts", " Atkins Library ,  the Greenway "],
+      ]);
+      assert.equal(saved.status, 303);
+      assert.equal(saved.headers.get("location"), "/profile?saved=friends");
+      const row = await (await api("/friends")).json();
+      assert.equal(row.interest, "Music, Hiking, Thrifting, Rock climbing");
+      assert.equal(row.hangouts, "Atkins Library, the Greenway");
+      assert.ok((await types()).includes("friends"));
+
+      const edit = decode(await (await page("/profile/friends")).text());
+      assert.ok(inputHas(edit, "Music", "checked"));
+      assert.ok(inputHas(edit, "Hiking", "checked"));
+      assert.ok(!inputHas(edit, "Coffee", "checked"));
+      // Only the interests that aren't quick picks go back in the text box.
+      assert.match(edit, /value="Thrifting, Rock climbing"/);
+
+      const bad = await form("/profile/friends", [["interests", ""], ["hangouts", "Somewhere"]]);
+      assert.equal(bad.status, 400);
+      const html = decode(await bad.text());
+      assert.match(html, /Pick or add at least one interest/);
+      assert.match(html, /value="Somewhere"/);
+
+      const profile = decode(await (await page("/profile?saved=friends")).text());
+      assert.match(profile, /Friend profile saved/);
+      assert.match(profile, /Atkins Library, the Greenway/);
+
+      const removed = await form("/profile/friends/delete", []);
+      assert.equal(removed.headers.get("location"), "/profile?removed=friends");
+      assert.equal((await api("/friends")).status, 404);
+      assert.ok(!(await types()).includes("friends"));
     });
 
     await t.test("cross-site changes are rejected", async () => {

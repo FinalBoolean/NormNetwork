@@ -1,12 +1,17 @@
-import { useState } from "react";
 import {
   BottomNav,
   FinderSidebar,
+  HiddenProfileNotice,
   ModeTabs,
   TopNav,
   type SessionUser,
 } from "./AppShell.js";
-import type { FinderData, FriendCandidate } from "./finder.js";
+import {
+  FRIEND_SEARCH_MAX,
+  friendFinderHref,
+  type FinderData,
+  type FriendCandidate,
+} from "./finder.js";
 import { ConnectionActions } from "./ConnectionActions.js";
 import {
   CandidatePhoto,
@@ -24,19 +29,22 @@ type FriendFinderProps = {
   notice?: string;
 };
 
-const FILTERS = ["For you", "Music", "Outdoors"] as const;
-const PATH = "/finder/friends";
-// Connect comes back here with a notice; the student then drops out of the
-// finder because friends and pending requests aren't shown.
-const RETURN_TO = `${PATH}?sent=1`;
-
 export default function FriendFinderPage({
   currentUser: user,
   currentPath = "",
   finder = EMPTY_FINDER,
   notice,
 }: FriendFinderProps) {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("For you");
+  const { q = "", interest = "", myInterests = [] } = finder;
+  const filtered = Boolean(q || interest);
+  const path = friendFinderHref({ q, interest });
+  // Connect comes back here with a notice; the student then drops out of the
+  // finder because friends and pending requests aren't shown.
+  const returnTo = friendFinderHref({ q, interest, sent: true });
+  const chips =
+    interest && !myInterests.some((mine) => mine.toLowerCase() === interest.toLowerCase())
+      ? [...myInterests, interest]
+      : myInterests;
   const { current, pass } = useCandidates(
     finder.candidates.filter(
       (candidate): candidate is FriendCandidate => candidate.kind === "friends",
@@ -56,59 +64,108 @@ export default function FriendFinderPage({
             <p className="finder-eyebrow">FRIEND FINDER</p>
             <div className="finder-title-row">
               <h1>Find your people.</h1>
-              <button type="button" className="finder-filters-icon" aria-label="All filters">
-                <img src="/assets/finder/filters.svg" alt="" width={22} height={22} />
-              </button>
+              {finder.signedIn && (
+                <a href="#friend-search" className="finder-filters-icon" aria-label="Search and filters">
+                  <img src="/assets/finder/filters.svg" alt="" width={22} height={22} />
+                </a>
+              )}
             </div>
             <p className="finder-subhead">New faces. Same Niner spirit.</p>
           </header>
 
           <ModeTabs mode="friends" />
 
-          <div className="finder-filters">
-            <div className="finder-filter-chips">
-              {FILTERS.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  className={`finder-chip${filter === name ? " is-active" : ""}`}
-                  onClick={() => setFilter(name)}
-                >
-                  {name === "For you" && (
+          {finder.signedIn && finder.hasProfile && (
+            finder.hiddenFromOthers ? (
+              <HiddenProfileNotice reason={finder.hiddenFromOthers} place="the Friend Finder" />
+            ) : !finder.discoverable ? (
+              <div className="alert alert-info" role="status">
+                Other students can't find you here yet.{" "}
+                <a href="/profile/friends">Set up your friend profile</a> to add your
+                interests and appear in the Friend Finder.
+              </div>
+            ) : (
+              !finder.hasFriendProfile && (
+                <div className="alert alert-info" role="status">
+                  <a href="/profile/friends">Add your interests</a> so people can see
+                  what you have in common.
+                </div>
+              )
+            )
+          )}
+
+          {finder.signedIn && (
+            <>
+              <form
+                className="finder-search"
+                id="friend-search"
+                method="get"
+                action="/finder/friends"
+                role="search"
+              >
+                {interest && <input type="hidden" name="interest" value={interest} />}
+                <label htmlFor="friend-search-q" className="sr-only">
+                  Search for friends
+                </label>
+                <input
+                  id="friend-search-q"
+                  name="q"
+                  type="search"
+                  defaultValue={q}
+                  maxLength={FRIEND_SEARCH_MAX}
+                  placeholder="Interest, major, or a place you like to go"
+                />
+                <button type="submit" className="finder-btn finder-btn-primary">
+                  Search
+                </button>
+              </form>
+
+              <nav className="finder-filters" aria-label="Filter by interest">
+                <div className="finder-filter-chips">
+                  <a
+                    className={`finder-chip${interest ? "" : " is-active"}`}
+                    href={friendFinderHref({ q })}
+                    aria-current={interest ? undefined : "true"}
+                  >
                     <img
-                      src={
-                        filter === "For you"
-                          ? "/assets/finder/sparkles-white.svg"
-                          : "/assets/finder/sparkles.svg"
-                      }
+                      src={interest ? "/assets/finder/sparkles.svg" : "/assets/finder/sparkles-white.svg"}
                       alt=""
                       width={15}
                       height={15}
                       aria-hidden="true"
                     />
-                  )}
-                  {name}
-                </button>
-              ))}
-            </div>
-            <button type="button" className="finder-all-filters">
-              <img
-                src="/assets/finder/filters.svg"
-                alt=""
-                width={20}
-                height={20}
-                aria-hidden="true"
-              />
-              All filters
-            </button>
-          </div>
+                    For you
+                  </a>
+                  {chips.map((name) => {
+                    const active = interest.toLowerCase() === name.toLowerCase();
+                    return (
+                      <a
+                        key={name}
+                        className={`finder-chip${active ? " is-active" : ""}`}
+                        href={friendFinderHref({ q, interest: name })}
+                        aria-current={active ? "true" : undefined}
+                      >
+                        {name}
+                      </a>
+                    );
+                  })}
+                </div>
+                {filtered && (
+                  <a className="finder-all-filters" href="/finder/friends">
+                    Clear filters
+                  </a>
+                )}
+              </nav>
+            </>
+          )}
 
           <FinderStatus
             finder={finder}
             notice={notice}
             hasCurrent={!!current}
-            path={PATH}
+            path={path}
             noun="new friends"
+            filtered={filtered}
           />
 
           {current && (
@@ -198,6 +255,25 @@ export default function FriendFinderPage({
                         </div>
                       </div>
                     )}
+                    {current.hangouts.length > 0 && (
+                      <div className="finder-bond">
+                        <p className="finder-bond-label">HANGS OUT AT</p>
+                        <ul className="finder-hangouts">
+                          {current.hangouts.map((place) => (
+                            <li key={place}>
+                              <img
+                                src="/assets/finder/map-pin.svg"
+                                alt=""
+                                width={16}
+                                height={16}
+                                aria-hidden="true"
+                              />
+                              {place}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
 
                   <div className="finder-actions-desktop">
@@ -213,7 +289,7 @@ export default function FriendFinderPage({
                       <ConnectionActions
                         person={current}
                         hasProfile={finder.hasProfile}
-                        returnTo={RETURN_TO}
+                        returnTo={returnTo}
                       >
                         <img src="/assets/finder/connect.svg" alt="" width={20} height={20} />
                         Connect
@@ -259,7 +335,7 @@ export default function FriendFinderPage({
                     <ConnectionActions
                       person={current}
                       hasProfile={finder.hasProfile}
-                      returnTo={RETURN_TO}
+                      returnTo={returnTo}
                       className="finder-icon-btn finder-icon-btn-primary"
                     >
                       <img src="/assets/finder/connect.svg" alt="" width={28} height={28} />

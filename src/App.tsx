@@ -2,6 +2,7 @@ import type { Profile, PublicProfile } from "./profile.js";
 import type {
   CompanionType,
   DatingPreferences,
+  FriendProfile,
   GamingProfile,
   StudyProfile,
 } from "./companions.js";
@@ -15,14 +16,18 @@ import StudyFinderPage from "./StudyFinder.js";
 import GamingFinderPage from "./GamingFinder.js";
 import ProfilePageView from "./ProfilePage.js";
 import UserPage from "./UserPage.js";
-import ThreadsPageView from "./ThreadsPage.js";
+import ThreadsPageView, { ThreadFormPage, ThreadPage } from "./ThreadsPage.js";
+import type { ThreadDetailData, ThreadListData } from "./threads.js";
 import FriendsPageView from "./FriendsPage.js";
 import DiscoverPage from "./DiscoverPage.js";
 import HomePage from "./HomePage.js";
 import ErrorPage from "./ErrorPage.js";
+import AccountPage, { type AccountData } from "./AccountPage.js";
+import LegalPage from "./LegalPage.js";
 import {
   CompanionTypesPage,
   DatingPreferencesPage,
+  FriendProfilePage,
   GamingProfilePage,
   StudyProfilePage,
 } from "./CompanionPages.js";
@@ -42,12 +47,21 @@ export interface PageProps {
   relationship?: Relationship;
   editingProfile?: boolean;
   companionTypes?: CompanionType[];
+  friendProfile?: FriendProfile | null;
   studyProfile?: StudyProfile | null;
   gamingProfile?: GamingProfile | null;
   datingPreferences?: DatingPreferences | null;
   finder?: FinderData;
   studyFinder?: StudyFinderData;
   gamingFinder?: GamingFinderData;
+  threads?: ThreadListData;
+  thread?: ThreadDetailData;
+  threadForm?: { mode: "new" | "edit"; threadId?: number; hasProfile: boolean };
+  account?: AccountData;
+  /** One-click demo log-in for class presentations (DEMO_MODE=1). */
+  demo?: { username: string; password: string };
+  /** Shown on the policy pages; from CONTACT_EMAIL. */
+  contactEmail?: string | null;
   page: string;
 
   title: string;
@@ -192,7 +206,34 @@ function CampusInvite() {
   );
 }
 
-function AuthForm({ page, values = {}, errors = {}, next, notice }: PageProps) {
+/** Class presentations: log in as the demo student without typing anything. */
+function DemoLogin({
+  demo,
+  next,
+}: {
+  demo: NonNullable<PageProps["demo"]>;
+  next?: string;
+}) {
+  return (
+    <form className="join-demo" method="post" action="/login">
+      <input type="hidden" name="login" value={demo.username} />
+      <input type="hidden" name="password" value={demo.password} />
+      {next && <input type="hidden" name="next" value={next} />}
+      <div>
+        <p className="join-demo-title">Class demo</p>
+        <p className="join-demo-body">
+          Explore with sample students and threads. Username{" "}
+          <strong>{demo.username}</strong>, password <strong>{demo.password}</strong>.
+        </p>
+      </div>
+      <button className="join-btn join-btn-secondary" type="submit">
+        {`Log in as ${demo.username}`}
+      </button>
+    </form>
+  );
+}
+
+function AuthForm({ page, values = {}, errors = {}, next, notice, demo }: PageProps) {
   const signup = page === "signup";
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -481,8 +522,10 @@ function AuthForm({ page, values = {}, errors = {}, next, notice }: PageProps) {
 
       {signup && (
         <p className="join-legal">
-          By joining, you agree to our Community Guidelines, Terms of Service
-          and Privacy Policy.
+          By joining, you agree to our{" "}
+          <a href="/guidelines">Community Guidelines</a>,{" "}
+          <a href="/terms">Terms of Service</a> and{" "}
+          <a href="/privacy">Privacy Policy</a>.
         </p>
       )}
 
@@ -490,6 +533,8 @@ function AuthForm({ page, values = {}, errors = {}, next, notice }: PageProps) {
         {signup ? "Already found your way here?" : "New here?"}{" "}
         <a href={altHref}>{signup ? "Log in" : "Create an account"}</a>
       </p>
+
+      {demo && <DemoLogin demo={demo} next={next} />}
     </section>
   );
 }
@@ -552,6 +597,10 @@ export default function App(props: PageProps) {
     return <CompanionTypesPage {...props} />;
   }
 
+  if (page === "friend_profile") {
+    return <FriendProfilePage {...props} />;
+  }
+
   if (page === "study_profile") {
     return <StudyProfilePage {...props} />;
   }
@@ -568,8 +617,24 @@ export default function App(props: PageProps) {
     return <ThreadsPageView {...props} />;
   }
 
+  if (page === "thread") {
+    return <ThreadPage {...props} />;
+  }
+
+  if (page === "thread_form") {
+    return <ThreadFormPage {...props} />;
+  }
+
   if (page === "friends") {
     return <FriendsPageView {...props} />;
+  }
+
+  if (page === "account") {
+    return <AccountPage {...props} />;
+  }
+
+  if (page === "guidelines" || page === "privacy" || page === "terms") {
+    return <LegalPage {...props} />;
   }
 
   if (page === "error") {

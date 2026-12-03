@@ -5,7 +5,11 @@ import {
   DATING_INTERESTS,
   GAME_NAME_MAX,
   GAMING_LIMITS,
+  HANGOUT_MAX,
+  INTEREST_MAX,
   MAX_COURSES,
+  MAX_HANGOUTS,
+  MAX_INTERESTS,
   MAX_DATING_AGE,
   MAX_GAMES,
   MIN_DATING_AGE,
@@ -15,6 +19,7 @@ import {
   VOICE_CHAT,
   type CompanionType,
   type DatingPreferences,
+  type FriendProfile,
   type GamingProfile,
   type StudyProfile,
 } from "../src/companions.js";
@@ -145,6 +150,54 @@ export function validateCompanionTypes(body: unknown, age: number) {
   });
   if (values.includes("dating") && age < MIN_DATING_AGE)
     errors.companion_types = `Dating is only open to students ${MIN_DATING_AGE} and older.`;
+  return { values, errors };
+}
+
+// ---------- Friend profile ----------
+
+/** A comma-separated list with a most-items and longest-item limit. */
+function limitedList(
+  raw: unknown,
+  field: string,
+  errors: Errors,
+  { max, itemMax, noun, required }: { max: number; itemMax: number; noun: string; required?: string },
+) {
+  const items = list(raw);
+  if (!items) {
+    errors[field] = "Enter a valid value.";
+    return null;
+  }
+  if (!items.length) {
+    if (required) errors[field] = required;
+    return null;
+  }
+  if (items.length > max) errors[field] = `List at most ${max} ${noun}.`;
+  else if (items.some((item) => item.length > itemMax))
+    errors[field] = `Keep each one to ${itemMax} characters or fewer.`;
+  return items.join(", ");
+}
+
+/**
+ * The form sends interests from the quick-pick checkboxes and the "add your
+ * own" text box under the same name, so they arrive as one list.
+ */
+export function validateFriendProfile(body: unknown) {
+  const values = {} as Pick<FriendProfile, "interest" | "hangouts">;
+  const input = asBody(body);
+  if (!input) return { values, ...invalidBody("Submit a friend profile.") };
+  const errors: Errors = {};
+  values.interest =
+    limitedList(input.interests, "interests", errors, {
+      max: MAX_INTERESTS,
+      itemMax: INTEREST_MAX,
+      noun: "interests",
+      required: "Pick or add at least one interest.",
+    }) ?? "";
+  values.hangouts = limitedList(input.hangouts, "hangouts", errors, {
+    max: MAX_HANGOUTS,
+    itemMax: HANGOUT_MAX,
+    noun: "places",
+  });
   return { values, errors };
 }
 

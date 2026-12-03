@@ -4,7 +4,7 @@ import test from "node:test";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createMigrator } from "../db/migrator.js";
 import { createTestDatabase } from "./helpers/db.js";
-const MIGRATION_COUNT = 19;
+const MIGRATION_COUNT = 21;
 test("migrations apply, enforce relationships, roll back, and reapply", async () => {
   const db = createTestDatabase();
   const migrator = createMigrator(db);
@@ -170,6 +170,43 @@ test("migrations apply, enforce relationships, roll back, and reapply", async ()
       .insertInto("threads_reply")
       .values({ thread_id: thread.id, profile_id: profile.id, body: "Reply" })
       .execute();
+    // Thread rules and likes (migration 020)
+    for (const bad of [
+      { category: "memes" },
+      { title: "   " },
+      { body: "x".repeat(5001) },
+    ])
+      await assert.rejects(
+        db
+          .insertInto("threads")
+          .values({ profile_id: profile.id, category: "study", title: "T", body: "B", ...bad })
+          .execute(),
+        { code: "23514" },
+      );
+    await assert.rejects(
+      db
+        .insertInto("threads_reply")
+        .values({ thread_id: thread.id, profile_id: profile.id, body: "" })
+        .execute(),
+      { code: "23514" },
+    );
+    await db
+      .insertInto("thread_likes")
+      .values({ thread_id: thread.id, profile_id: profile.id })
+      .execute();
+    await assert.rejects(
+      db
+        .insertInto("thread_likes")
+        .values({ thread_id: thread.id, profile_id: profile.id })
+        .execute(),
+      { code: "23505" },
+    );
+    // Friend profiles no longer need a preferred gender (migration 021)
+    await db
+      .updateTable("friend_finder")
+      .set({ preferred_gender: null, hangouts: "Atkins" })
+      .where("user_id", "=", user.id)
+      .execute();
     const otherUser = await db
       .insertInto("users")
       .values({
@@ -239,6 +276,7 @@ test("migrations apply, enforce relationships, roll back, and reapply", async ()
       "dating_preferences",
       "threads",
       "threads_reply",
+      "thread_likes",
       "friend_request",
       "friends",
       "sessions",

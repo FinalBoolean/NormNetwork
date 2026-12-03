@@ -19,10 +19,10 @@ import {
   GAMING_SEARCH_MAX,
   type GamingFinderData,
 } from "../src/gaming-finder.js";
-import { GAME_NAME_MAX, PLATFORMS } from "../src/companions.js";
+import { GAME_NAME_MAX, INTEREST_MAX, PLATFORMS } from "../src/companions.js";
 import { context, wantsJson } from "./profiles.js";
 import { findCandidates } from "../lib/finder.js";
-import type { FinderData } from "../src/finder.js";
+import { FRIEND_SEARCH_MAX, type FinderData } from "../src/finder.js";
 
 // Finders: match students by interests, courses, and games.
 // Tables: friend_finder, study_finder, gaming_finder
@@ -34,12 +34,23 @@ async function friendFinderData(req: Request): Promise<FinderData> {
   const db = req.app.locals.db;
   if (!req.user || !db)
     return { signedIn: !!req.user, hasProfile: false, candidates: [] };
-  return findCandidates(db, req.user.id);
+  return findCandidates(db, req.user.id, {
+    q: queryText(req, "q").slice(0, FRIEND_SEARCH_MAX),
+    interest: queryText(req, "interest").slice(0, INTEREST_MAX),
+  });
 }
 
+/**
+ * GET /finder/friends: one student at a time who turned on Friends.
+ *   ?q=        search username, major, class, interests, and favorite places
+ *   ?interest= only students with this interest (any letter case)
+ * Send `Accept: application/json` for the same data as JSON (login required).
+ */
 finderRouter.get("/friends", async (req, res) => {
-  const finder = await friendFinderData(req);
   noCache(res);
+  if (wantsJson(req) && !req.user) throw new HttpError(401, "You need to log in first.");
+  const finder = await friendFinderData(req);
+  if (wantsJson(req)) return res.json(finder);
   res.render("pages/friend_finder", {
     title: "Friend Finder",
     description: "Meet Niners who share your interests.",
