@@ -9,6 +9,7 @@ import {
   discoveryContext, positiveId, presentPerson, returnPath, wantsJson,
 } from "../lib/discovery.js";
 import { viewerFor } from "../lib/profile-privacy.js";
+import { byUser, rateLimit } from "../lib/rate-limit.js";
 import type { ConnectionsData } from "../src/discovery.js";
 
 // Friends list and friend requests. Tables: friends, friend_request.
@@ -21,6 +22,13 @@ friendsRouter.use((_req, res, next) => {
 });
 
 const NOTICES: Record<string, string> = { sent: "Friend request sent." };
+
+// Sending requests is limited per student, so nobody can spam the whole campus.
+const requestLimit = rateLimit(
+  "friendRequestsPerUser",
+  byUser,
+  "You've sent a lot of friend requests this hour. Try again later.",
+);
 
 friendsRouter.get("/", async (req, res) => {
   const { db, userId } = discoveryContext(req);
@@ -104,7 +112,7 @@ function isHtmlForm(req: Request) {
     req.get("accept")?.includes("text/html") && req.accepts(["html", "json"]) === "html";
 }
 
-friendsRouter.post("/requests/:profileId", async (req, res) => {
+friendsRouter.post("/requests/:profileId", requestLimit, async (req, res) => {
   try {
     const { db, userId } = discoveryContext(req);
     if (await getProfileId(db, userId) === null) throw new HttpError(404, "Profile not found");
@@ -119,7 +127,7 @@ friendsRouter.post("/requests/:profileId", async (req, res) => {
   }
 });
 
-friendsRouter.post("/requests", async (req, res) => {
+friendsRouter.post("/requests", requestLimit, async (req, res) => {
   const { db, userId } = discoveryContext(req);
   const receiverId = parseId(req.body?.receiver_id);
   if (receiverId === null) throw new HttpError(400, "Choose someone to send a request to.");

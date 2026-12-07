@@ -130,7 +130,9 @@ export function TopNav({
             <span className="app-avatar" aria-hidden="true">
               {initials(user)}
             </span>
-            <span className="app-signed-name">{user.username}</span>
+            <a className="app-signed-name" href="/account" title="Account settings">
+              {user.username}
+            </a>
             <form method="post" action="/logout" className="app-logout">
               <button type="submit" className="app-logout-btn">
                 Log out
@@ -249,11 +251,22 @@ export function FinderSidebar({ mode }: { mode?: FinderMode }) {
         </p>
       </div>
 
-      <div className="finder-sidebar-links">
-        <p>Community Guidelines</p>
-        <p>Privacy Policy · Terms of Service</p>
-      </div>
+      <PolicyLinks />
     </aside>
+  );
+}
+
+/** Footer links shown under every sidebar. */
+export function PolicyLinks() {
+  return (
+    <div className="finder-sidebar-links">
+      <p>
+        <a href="/guidelines">Community Guidelines</a>
+      </p>
+      <p>
+        <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a>
+      </p>
+    </div>
   );
 }
 
@@ -287,19 +300,22 @@ export function FinderHeading({
   eyebrow,
   title,
   subhead,
+  searchId = "finder-search",
 }: {
   eyebrow: string;
   title: string;
   subhead: string;
+  /** id of the page's search form, which the mobile filter icon jumps to. */
+  searchId?: string;
 }) {
   return (
     <header className="finder-heading">
       <p className="finder-eyebrow">{eyebrow}</p>
       <div className="finder-title-row">
         <h1>{title}</h1>
-        <button type="button" className="finder-filters-icon" aria-label="All filters">
+        <a href={`#${searchId}`} className="finder-filters-icon" aria-label="Search and filters">
           <img src="/assets/finder/filters.svg" alt="" width={22} height={22} />
-        </button>
+        </a>
       </div>
       <p className="finder-subhead">{subhead}</p>
     </header>

@@ -9,7 +9,8 @@ try {
       "Usage: node --import tsx scripts/migrate.ts <latest|down|status>",
     );
   }
-  db = createDatabase();
+  // Migrations can take longer than an ordinary page's queries.
+  db = createDatabase(undefined, { statementTimeout: 0 });
   const migrator = createMigrator(db);
   if (command === "status") {
     for (const migration of await migrator.getMigrations()) {

@@ -234,6 +234,7 @@ export default function StudyFinderPage({
 
           <form
             className="finder-search"
+            id="finder-search"
             method="get"
             action="/finder/study"
             role="search"

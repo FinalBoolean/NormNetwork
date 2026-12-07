@@ -181,6 +181,58 @@ test("friend finder shows real students", async (t) => {
       assert.ok(!usernames(after.data.finder).includes(current.username));
     });
 
+    await t.test("interest filter, search, and favorite places", async () => {
+      // Earlier subtests sent requests to most students, so these get their own.
+      const coffee = await account("ff_coffee", { friends: true, interests: "Coffee, Pottery" });
+      await account("ff_pottery", { friends: true, interests: "Pottery" });
+      await db.updateTable("friend_finder")
+        .set({ hangouts: "Atkins Library, The Greenway" })
+        .where("user_id", "=", coffee.user.id)
+        .execute();
+
+      const byInterest = (await finder("/finder/friends?interest=COFFEE")).data.finder;
+      assert.equal(byInterest.interest, "COFFEE");
+      assert.deepEqual(usernames(byInterest), [coffee.user.username]);
+      assert.deepEqual(byInterest.candidates[0].hangouts, ["Atkins Library", "The Greenway"]);
+      assert.deepEqual(byInterest.candidates[0].shared, ["Coffee"]);
+
+      const pottery = (await finder("/finder/friends?interest=pottery")).data.finder;
+      // Most interests in common first: ff_coffee shares Coffee with the viewer.
+      assert.deepEqual(usernames(pottery), ["ff_coffee", "ff_pottery"]);
+
+      const greenway = (await finder("/finder/friends?q=greenway")).data.finder;
+      assert.deepEqual(usernames(greenway), [coffee.user.username]);
+      // Search never matches bios, which can be hidden from the viewer.
+      const bio = (await finder(`/finder/friends?q=${encodeURIComponent("ff_coffee bio")}`)).data.finder;
+      assert.deepEqual(usernames(bio), []);
+      // % and _ are matched literally.
+      assert.deepEqual(usernames((await finder("/finder/friends?q=%25")).data.finder), []);
+
+      const { html, data } = await finder("/finder/friends?interest=Bowling");
+      assert.deepEqual(data.finder.candidates, []);
+      assert.match(html, /No one matches those filters yet/);
+      // The viewer's own interests are offered as quick filters.
+      assert.deepEqual(data.finder.myInterests, ["Hiking", "Coffee", "Live music"]);
+      assert.match(html, /href="\/finder\/friends\?interest=Live\+music"/);
+      assert.equal(data.finder.discoverable, true);
+    });
+
+    await t.test("Connect from a filtered finder comes back to the same filters", async () => {
+      const { html } = await finder("/finder/friends?interest=pottery");
+      assert.match(html, /name="returnTo" value="\/finder\/friends\?interest=pottery&amp;sent=1"/);
+    });
+
+    await t.test("JSON needs a login", async () => {
+      const res = await fetch(`${base}/finder/friends`, { headers: { accept: "application/json" } });
+      assert.equal(res.status, 401);
+      const ok = await fetch(`${base}/finder/friends?interest=chess`, {
+        headers: { accept: "application/json", cookie: viewer.cookie },
+      });
+      assert.equal(ok.status, 200);
+      const body = (await ok.json()) as FinderData;
+      assert.ok(body.candidates.every((c) => c.interests.some((i) => i.toLowerCase() === "chess")));
+    });
+
     await t.test("students without a profile are asked to create one", async () => {
       const { html, data } = await finder("/finder/friends", noProfile.cookie);
       assert.equal(data.finder.hasProfile, false);

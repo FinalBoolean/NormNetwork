@@ -55,6 +55,7 @@ const NOTICES: Record<string, Record<string, string>> = {
   saved: {
     "1": "Profile saved.",
     companions: "Saved what you're looking for.",
+    friends: "Friend profile saved.",
     study: "Study partner profile saved.",
     gaming: "Gaming partner profile saved.",
     dating: "Dating preferences saved.",
@@ -65,6 +66,7 @@ const NOTICES: Record<string, Record<string, string>> = {
     "1": "Your profile was deleted. Your account is still here if you want to start fresh.",
   },
   removed: {
+    friends: "Friend profile removed.",
     study: "Study partner profile removed.",
     gaming: "Gaming partner profile removed.",
     dating: "Dating preferences removed.",

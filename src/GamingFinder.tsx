@@ -241,6 +241,7 @@ export default function GamingFinderPage({
 
           <form
             className="finder-search"
+            id="finder-search"
             method="get"
             action="/finder/gaming"
             role="search"

@@ -9,6 +9,7 @@ import { companionTypesFor } from "../lib/companions.js";
 import {
   validateCompanionTypes,
   validateDatingPreferences,
+  validateFriendProfile,
   validateGamingProfile,
   validateStudyProfile,
 } from "../lib/companion-validation.js";
@@ -20,8 +21,8 @@ import {
 import { context, wantsJson } from "./profiles.js";
 
 // What students are looking for, and the profile for each kind of companion.
-// Mounted at /profile. Tables: companion_types, study_finder, gaming_finder,
-// dating_preferences
+// Mounted at /profile. Tables: companion_types, friend_finder, study_finder,
+// gaming_finder, dating_preferences
 export const companionsRouter = Router();
 companionsRouter.use(requireAuth);
 
@@ -146,11 +147,11 @@ companionsRouter.post("/companions", saveCompanions);
  * Saving a profile also turns its companion type on; removing it turns it off.
  */
 interface PartnerProfile<Row, Values> {
-  type: Exclude<CompanionType, "friends">;
+  type: CompanionType;
   page: string;
   title: string;
   /** Prop name the React page reads the saved row from. */
-  prop: "studyProfile" | "gamingProfile" | "datingPreferences";
+  prop: "friendProfile" | "studyProfile" | "gamingProfile" | "datingPreferences";
   fields: readonly string[];
   minAge?: number;
   validate(body: unknown): { values: Values; errors: Errors };
@@ -257,6 +258,34 @@ function partnerProfileRoutes<Row, Values>(spec: PartnerProfile<Row, Values>) {
   companionsRouter.delete(path, remove);
   companionsRouter.post(`${path}/delete`, remove);
 }
+
+partnerProfileRoutes({
+  type: "friends",
+  page: "friend_profile",
+  title: "Friend profile",
+  prop: "friendProfile",
+  fields: ["interests", "hangouts"],
+  validate: validateFriendProfile,
+  find: (db, userId) =>
+    db
+      .selectFrom("friend_finder")
+      .selectAll()
+      .where("user_id", "=", userId)
+      .executeTakeFirst(),
+  save: (db, userId, values) =>
+    db
+      .insertInto("friend_finder")
+      .values({ ...values, user_id: userId })
+      .onConflict((oc) => oc.column("user_id").doUpdateSet(values))
+      .returningAll()
+      .executeTakeFirstOrThrow(),
+  remove: (db, userId) =>
+    db
+      .deleteFrom("friend_finder")
+      .where("user_id", "=", userId)
+      .returningAll()
+      .executeTakeFirst(),
+});
 
 partnerProfileRoutes({
   type: "study",

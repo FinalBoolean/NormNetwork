@@ -116,7 +116,8 @@ function ManageProfile({
             This permanently deletes your profile, photo, study and gaming
             partner profiles, dating preferences, friends, friend requests, and
             threads. Your account stays, so you can log in and make a new
-            profile. This can’t be undone.
+            profile. This can’t be undone. To delete your account as well, go to{" "}
+            <a href="/account">account settings</a>.
           </p>
           <div className={`field${error ? " has-error" : ""}`}>
             <label htmlFor="delete-confirm">
@@ -155,6 +156,7 @@ export default function ProfilePageView({
   errors = {},
   notice,
   companionTypes,
+  friendProfile,
   studyProfile,
   gamingProfile,
   datingPreferences,
@@ -477,6 +479,7 @@ export default function ProfilePageView({
           {profile && !editing && (
             <LookingForOverview
               companionTypes={companionTypes}
+              friendProfile={friendProfile}
               studyProfile={studyProfile}
               gamingProfile={gamingProfile}
               datingPreferences={datingPreferences}

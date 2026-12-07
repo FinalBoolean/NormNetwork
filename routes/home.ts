@@ -1,10 +1,15 @@
 import { Router } from "express";
 import { sql } from "kysely";
+import { DEMO_USERNAME, demoMode, demoPassword } from "../lib/demo.js";
 
 export const homeRouter = Router();
 
 homeRouter.get("/", (req, res) => {
-  res.render("pages/home", { title: "Home" });
+  res.render("pages/home", {
+    title: "Home",
+    // Logged-out visitors see the sign-up page, which offers the demo log-in.
+    demo: demoMode() ? { username: DEMO_USERNAME, password: demoPassword() } : undefined,
+  });
 });
 
 /**

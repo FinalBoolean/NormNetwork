@@ -30,6 +30,39 @@ export const COMPANION_INFO: Record<
 export const MIN_DATING_AGE = 18;
 export const MAX_DATING_AGE = 100;
 
+// ---------- Friend profile ----------
+
+export const MAX_INTERESTS = 8;
+export const INTEREST_MAX = 30;
+export const MAX_HANGOUTS = 5;
+export const HANGOUT_MAX = 50;
+/** Quick picks on the friend profile form; students can add their own too. */
+export const SUGGESTED_INTERESTS = [
+  "Music",
+  "Outdoors",
+  "Hiking",
+  "Coffee",
+  "Movies",
+  "Video games",
+  "Board games",
+  "Sports",
+  "Fitness",
+  "Art",
+  "Cooking",
+  "Reading",
+  "Anime",
+  "Photography",
+] as const;
+
+export interface FriendProfile {
+  user_id: number;
+  /** Comma-separated interests */
+  interest: string;
+  /** Comma-separated favorite places */
+  hangouts: string | null;
+  preferred_gender: string | null;
+}
+
 // ---------- Study partner profile ----------
 
 export const MAX_COURSES = 5;
