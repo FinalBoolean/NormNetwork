@@ -27,6 +27,7 @@ export interface ProfileRecord extends PrivacySettings {
   class: string;
   gender: string;
   major: string;
+  pronouns?: string | null;
 }
 
 export interface Viewer {
@@ -104,6 +105,8 @@ export function presentProfile(
   };
   if (!hidden.includes("age")) person.age = profile.age;
   if (!hidden.includes("gender")) person.gender = profile.gender;
+  // Pronouns have no toggle of their own, so they are shared along with gender.
+  if (!hidden.includes("gender") && profile.pronouns) person.pronouns = profile.pronouns;
   if (!hidden.includes("bio")) person.bio = profile.bio;
   return person;
 }
@@ -117,6 +120,7 @@ const PROFILE_COLUMNS = [
   "profiles.class",
   "profiles.gender",
   "profiles.major",
+  "profiles.pronouns",
   "profiles.visibility",
   "profiles.show_age",
   "profiles.show_gender",

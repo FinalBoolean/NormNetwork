@@ -164,3 +164,20 @@ for (const action of ["accept", "decline"] as const) {
     res.redirect(303, returnPath(req.body?.returnTo, "/friends"));
   });
 }
+
+friendsRouter.post("/requests/:id/cancel", async (req, res) => {
+  const { db, userId } = discoveryContext(req);
+  const requestId = positiveId(req.params.id, "Request ID");
+  const profileId = await getProfileId(db, userId);
+  if (profileId === null) throw new HttpError(409, "Create your profile before connecting with students.");
+  const request = await db.selectFrom("friend_request").select("sender_id")
+    .where("id", "=", requestId).executeTakeFirst();
+  if (!request) throw new HttpError(404, "Friend request not found.");
+  if (request.sender_id !== profileId) throw new HttpError(403, "Only the sender can cancel this request.");
+  // Only while still pending, so a request accepted in the meantime stays answered.
+  const deleted = await db.deleteFrom("friend_request")
+    .where("id", "=", requestId).where("status", "=", "pending").executeTakeFirst();
+  if (!deleted.numDeletedRows) throw new HttpError(409, "This request has already been answered.");
+  if (wantsJson(req)) return res.json({ status: "cancelled", requestId });
+  res.redirect(303, returnPath(req.body?.returnTo, "/friends"));
+});

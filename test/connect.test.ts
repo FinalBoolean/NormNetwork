@@ -155,7 +155,8 @@ test("Connect works from finder cards and profile pages", async (t) => {
 
       const after = card(await page(path), `study-buddy-${maya.user.id}-card`);
       assert.match(after, /Request sent/);
-      assert.doesNotMatch(after, /<form/);
+      assert.doesNotMatch(after, /action="\/friends\/requests\/\d+"/);
+      assert.match(after, /action="\/friends\/requests\/\d+\/cancel"/);
       const stored = await db.selectFrom("friend_request").selectAll()
         .where("sender_id", "=", viewer.profile!.id).where("receiver_id", "=", maya.profile!.id)
         .executeTakeFirstOrThrow();
@@ -211,6 +212,50 @@ test("Connect works from finder cards and profile pages", async (t) => {
       assert.equal(accepted.status, 303);
       assert.equal(accepted.headers.get("location"), `/users/${viewer.user.username}`);
       assert.match(await page(`/users/${viewer.user.username}`, other.cookie), /Connected/);
+      assert.match(await page(path), /Connected/);
+    });
+
+    await t.test("only the sender can cancel a pending request, and Connect works again after", async () => {
+      const target = await student("connect_cancel_target");
+      const outsider = await student("connect_cancel_outsider");
+      const path = `/users/${target.user.username}`;
+      assert.equal((await submit(connectForm(await page(path)).action, path)).status, 303);
+      const action = (await page(path)).match(/action="(\/friends\/requests\/\d+\/cancel)"/)?.[1];
+      assert.ok(action, "Cancel form");
+      const pending = () => db.selectFrom("friend_request").selectAll()
+        .where("sender_id", "=", viewer.profile!.id).where("receiver_id", "=", target.profile!.id).execute();
+
+      for (const other of [target, outsider])
+        assert.equal((await submit(action, path, other.cookie)).status, 403);
+      assert.equal((await pending()).length, 1);
+
+      const cancelled = await submit(action, path);
+      assert.equal(cancelled.status, 303);
+      assert.equal(cancelled.headers.get("location"), path);
+      assert.deepEqual(await pending(), []);
+      assert.equal((await submit(action, path)).status, 404);
+
+      const form = connectForm(await page(path));
+      assert.equal(form.action, `/friends/requests/${target.profile!.id}`);
+      assert.equal((await submit(form.action, path)).status, 303);
+      assert.match(await page(path), /Request sent/);
+    });
+
+    await t.test("cancelling an accepted request leaves the friendship alone", async () => {
+      const target = await student("connect_cancel_accepted");
+      const path = `/users/${target.user.username}`;
+      assert.equal((await submit(connectForm(await page(path)).action, path)).status, 303);
+      const request = await db.selectFrom("friend_request").selectAll()
+        .where("sender_id", "=", viewer.profile!.id).where("receiver_id", "=", target.profile!.id)
+        .executeTakeFirstOrThrow();
+      assert.equal((await submit(`/friends/requests/${request.id}/accept`, path, target.cookie)).status, 303);
+
+      assert.equal((await submit(`/friends/requests/${request.id}/cancel`, path)).status, 409);
+      const [a, b] = orderedPair(viewer.profile!.id, target.profile!.id);
+      assert.ok(await db.selectFrom("friends").selectAll()
+        .where("profile_a_id", "=", a).where("profile_b_id", "=", b).executeTakeFirst());
+      assert.equal((await db.selectFrom("friend_request").select("status")
+        .where("id", "=", request.id).executeTakeFirstOrThrow()).status, "accepted");
       assert.match(await page(path), /Connected/);
     });
 
