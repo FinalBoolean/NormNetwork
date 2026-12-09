@@ -2,7 +2,7 @@ import express from "express";
 import { readFileSync, existsSync } from "node:fs";
 import { createApp } from "./app.js";
 import { createDatabase } from "./db/index.js";
-import { deleteExpiredSessions } from "./lib/sessions.js";
+import { deleteExpiredSessions } from "./src/features/auth/sessions.js";
 
 const port = Number(process.env.PORT ?? 3000);
 const db = createDatabase();

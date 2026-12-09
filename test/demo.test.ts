@@ -11,14 +11,14 @@ import {
   demoPassword,
   seedDemo,
 } from "../lib/demo.js";
-import { validateProfile } from "../lib/profile-validation.js";
+import { validateProfile } from "../src/features/profile/validation.js";
 import {
   validateFriendProfile,
   validateGamingProfile,
   validateStudyProfile,
-} from "../lib/companion-validation.js";
-import type { FinderData } from "../src/finder.js";
-import type { ThreadListData } from "../src/threads.js";
+} from "../src/features/profile/companions/validation.js";
+import type { FinderData } from "../src/features/finder/friends/finder.js";
+import type { ThreadListData } from "../src/features/threads/threads.js";
 import { createTestDatabase } from "./helpers/db.js";
 
 test("demo students would pass the app's own form validation", () => {

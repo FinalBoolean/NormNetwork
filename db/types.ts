@@ -63,7 +63,7 @@ export interface Database {
     rank: string | null;
     main_character: string | null;
     main_role: string | null;
-    // Comma-separated, from PLATFORMS in src/companions.ts
+    // Comma-separated, from PLATFORMS in src/features/profile/companions/companions.ts
     platforms: string | null;
     play_style: string | null;
     voice_chat: string | null;
@@ -71,7 +71,7 @@ export interface Database {
   };
   dating_preferences: {
     user_id: number;
-    // Comma-separated, from DATING_INTERESTS in src/companions.ts
+    // Comma-separated, from DATING_INTERESTS in src/features/profile/companions/companions.ts
     interested_in: string;
     age_min: number;
     age_max: number;
@@ -80,7 +80,7 @@ export interface Database {
   threads: {
     id: Generated<number>;
     profile_id: number;
-    // One of THREAD_CATEGORIES in src/threads.ts (checked by migration 020)
+    // One of THREAD_CATEGORIES in src/features/threads/threads.ts (checked by migration 020)
     category: string;
     title: string;
     body: string;

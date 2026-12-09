@@ -4,8 +4,8 @@ import type { AddressInfo } from "node:net";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createApp } from "../app.js";
 import { createMigrator } from "../db/migrator.js";
-import { hashPassword } from "../lib/passwords.js";
-import { createSession, deleteExpiredSessions, SESSION_COOKIE } from "../lib/sessions.js";
+import { hashPassword } from "../src/features/auth/passwords.js";
+import { createSession, deleteExpiredSessions, SESSION_COOKIE } from "../src/features/auth/sessions.js";
 import { createTestDatabase } from "./helpers/db.js";
 
 const PASSWORD = "correct horse battery";

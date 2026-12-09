@@ -5,7 +5,7 @@ import {
   cookieOptions,
   findSessionUser,
   readCookie,
-} from "../lib/sessions.js";
+} from "../src/features/auth/sessions.js";
 
 /**
  * Reads the session cookie and sets req.user / res.locals.currentUser

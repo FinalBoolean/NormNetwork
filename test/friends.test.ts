@@ -4,8 +4,8 @@ import type { AddressInfo } from "node:net";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createApp } from "../app.js";
 import { createMigrator } from "../db/migrator.js";
-import { orderedPair } from "../lib/friends.js";
-import { createSession, SESSION_COOKIE } from "../lib/sessions.js";
+import { orderedPair } from "../src/features/friends/queries.js";
+import { createSession, SESSION_COOKIE } from "../src/features/auth/sessions.js";
 import { createTestDatabase } from "./helpers/db.js";
  
 test("sending friend requests", async (t) => {

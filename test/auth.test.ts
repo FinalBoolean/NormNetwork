@@ -4,9 +4,9 @@ import { after, before, describe, test } from "node:test";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createApp } from "../app.js";
 import { createMigrator } from "../db/migrator.js";
-import { hashPassword, verifyPassword } from "../lib/passwords.js";
-import { SESSION_COOKIE } from "../lib/sessions.js";
-import { safeRedirect, validateSignup } from "../lib/validation.js";
+import { hashPassword, verifyPassword } from "../src/features/auth/passwords.js";
+import { SESSION_COOKIE } from "../src/features/auth/sessions.js";
+import { safeRedirect, validateSignup } from "../src/features/auth/validation.js";
 import { createTestDatabase } from "./helpers/db.js";
 
 // ---------- helpers ----------

@@ -5,9 +5,9 @@ import { NO_MIGRATIONS } from "kysely/migration";
 import sharp from "sharp";
 import { createApp } from "../app.js";
 import { createMigrator } from "../db/migrator.js";
-import { PHOTO_URL } from "../lib/profile-photo.js";
-import { createSession, SESSION_COOKIE } from "../lib/sessions.js";
-import type { ConnectionsData, DiscoveryData } from "../src/discovery.js";
+import { PHOTO_URL } from "../src/features/profile/photo.js";
+import { createSession, SESSION_COOKIE } from "../src/features/auth/sessions.js";
+import type { ConnectionsData, DiscoveryData } from "../src/features/discover/discovery.js";
 import { createTestDatabase } from "./helpers/db.js";
 
 test("user discovery and connection flow", async (t) => {

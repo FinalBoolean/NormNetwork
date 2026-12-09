@@ -4,12 +4,12 @@ import type { AddressInfo } from "node:net";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createApp } from "../app.js";
 import { createMigrator } from "../db/migrator.js";
-import { returnPath } from "../lib/discovery.js";
-import { orderedPair } from "../lib/friends.js";
-import { createSession, SESSION_COOKIE } from "../lib/sessions.js";
-import type { Relationship } from "../src/discovery.js";
-import type { GamingMatch } from "../src/gaming-finder.js";
-import type { StudyMatch } from "../src/study-finder.js";
+import { returnPath } from "../src/features/discover/discovery-helpers.js";
+import { orderedPair } from "../src/features/friends/queries.js";
+import { createSession, SESSION_COOKIE } from "../src/features/auth/sessions.js";
+import type { Relationship } from "../src/features/discover/discovery.js";
+import type { GamingMatch } from "../src/features/finder/gaming/gaming-finder.js";
+import type { StudyMatch } from "../src/features/finder/study/study-finder.js";
 import { createTestDatabase } from "./helpers/db.js";
 
 test("Connect only redirects back to pages that show a Connect control", () => {

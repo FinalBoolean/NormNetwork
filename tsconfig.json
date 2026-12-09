@@ -22,7 +22,6 @@
     "server.ts",
     "lib",
     "middleware",
-    "routes",
     "src",
     "types"
   ]
