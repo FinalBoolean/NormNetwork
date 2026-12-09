@@ -13,6 +13,7 @@ export default function UserPage({
     ["Year", person.class],
     ["Major", person.major],
     person.gender ? ["Gender", person.gender] : null,
+    person.pronouns ? ["Pronouns", person.pronouns] : null,
     ["Campus", "UNC Charlotte"],
   ].filter((row): row is [string, string] => row !== null);
 

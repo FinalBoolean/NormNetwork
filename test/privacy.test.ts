@@ -242,6 +242,27 @@ test("profile privacy rules", async (t) => {
       assert.equal((await call("/users/nope!", bob.cookie, { json: true })).status, 404);
     });
 
+    await t.test("pronouns show on the public profile when set and are shared like gender", async () => {
+      const userPage = async (cookie: string) =>
+        (await call(`/users/${alice.user.username}`, cookie)).text();
+      const unset = await userPage(bob.cookie);
+      assert.equal(pageData(unset).person.pronouns, undefined);
+      assert.doesNotMatch(unset, /Pronouns/);
+
+      assert.equal((await save({ pronouns: "they/them" })).status, 200);
+      assert.match(await userPage(bob.cookie), /<dt>Pronouns<\/dt><dd>they\/them<\/dd>/);
+      // Bob is a friend; Cara is not.
+      assert.equal((await save({ visibility: "friends" })).status, 200);
+      assert.match(await userPage(bob.cookie), /they\/them/);
+      assert.doesNotMatch(await userPage(cara.cookie), /they\/them/);
+      assert.equal((await save({ show_gender: false })).status, 200);
+      assert.doesNotMatch(await userPage(bob.cookie), /they\/them/);
+      assert.equal(
+        (await save({ visibility: "campus", show_gender: true, pronouns: "" })).status,
+        200,
+      );
+    });
+
     await t.test("privacy updates reject bad values and keep unrelated edits", async () => {
       assert.equal((await save({ visibility: "campus" })).status, 200);
       const rejected = await save({ visibility: "everyone" });
