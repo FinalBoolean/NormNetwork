@@ -66,6 +66,7 @@ export interface PublicProfile {
   profile_picture: string | null;
   age?: number;
   gender?: string;
+  pronouns?: string;
   bio?: string | null;
   hidden: HiddenField[];
   friendsOnly: boolean;
