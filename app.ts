@@ -1,10 +1,10 @@
 import type { Kysely } from "kysely";
 import type { Database } from "./db/types.js";
 import type { RequestHandler } from "express";
-import { reactPages } from "./lib/render.js";
+import { reactPages } from "./src/app/render.js";
 import express from "express";
 import { fileURLToPath } from "node:url";
-import { routes } from "./routes/index.js";
+import { routes } from "./src/app/routes.js";
 import { notFound, errorHandler } from "./middleware/errors.js";
 import { loadUser, rejectCrossSite } from "./middleware/auth.js";
 import { securityHeaders } from "./middleware/security.js";

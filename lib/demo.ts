@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/types.js";
-import { orderedPair } from "./friends.js";
-import { hashPassword } from "./passwords.js";
-import { PHOTO_URL, processPhoto } from "./profile-photo.js";
+import { orderedPair } from "../src/features/friends/queries.js";
+import { hashPassword } from "../src/features/auth/passwords.js";
+import { PHOTO_URL, processPhoto } from "../src/features/profile/photo.js";
 
 // Demo data for class presentations: students from the original designs,
 // their partner profiles, friendships, friend requests, threads, replies, and

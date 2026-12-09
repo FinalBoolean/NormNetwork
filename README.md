@@ -1,6 +1,13 @@
 # Norm's Network
 ## Description
 Welcome to Norm's Network, a hub for UNCC Students who are looking for people to talk to. Whether it be as a study buddy, a gaming partner, or a friend, NormsNetwork allows UNCC students to create a main profile for finding friends and navigate other parts of app to find the specific part they want and add information depending on the section they chose. Unlike other UNCC social networks, NormsNetwork seamlessly blends everything in one place so UNCC students don't have to go searching through tons of different apps to try and find people to communicate with.
+
+## Source layout
+
+Each directory in `src/features/` groups a feature's React pages, Express routes, and supporting TypeScript. For example, `src/features/threads/` contains the thread pages, router, database queries, and shared types. The finder groups its friend, study, and gaming searches in separate subdirectories. Profile preferences live in `src/features/profile/companions/`.
+
+`src/app/routes.ts` mounts the feature routers and `src/app/App.tsx` selects the React page for each view. `src/main.tsx` hydrates the page in the browser.
+
 ## Sprint 4 Progress
 Sprint 4 finished the last two features that showed sample data, added account settings and the policy pages that sign-up already promised, added demo data for presentations, and hardened the app as if real students would use it.
 ### Completed this sprint

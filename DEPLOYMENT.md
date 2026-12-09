@@ -112,7 +112,7 @@ threads, and the log-in page shows **Log in as norm** (password `niners-demo`).
 - [ ] **Set `CONTACT_EMAIL`** to an inbox the team reads. The Community Guidelines tell
       students to report problems there.
 - [ ] **Read the policy pages** (`/guidelines`, `/privacy`, `/terms`, in
-      `src/LegalPage.tsx`) and make sure they're accurate for your team. In particular, the
+      `src/features/site/LegalPage.tsx`) and make sure they're accurate for your team. In particular, the
       terms say Norm's Network is run by students and isn't an official UNC Charlotte
       service; confirm that, and have someone at the university review the pages if the
       app will be promoted to students.

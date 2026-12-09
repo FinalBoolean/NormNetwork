@@ -5,8 +5,8 @@ import { sql } from "kysely";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createApp } from "../app.js";
 import { createMigrator } from "../db/migrator.js";
-import { PHOTO_URL } from "../lib/profile-photo.js";
-import { createSession, SESSION_COOKIE } from "../lib/sessions.js";
+import { PHOTO_URL } from "../src/features/profile/photo.js";
+import { createSession, SESSION_COOKIE } from "../src/features/auth/sessions.js";
 import { createTestDatabase } from "./helpers/db.js";
 
 test("profile privacy rules", async (t) => {

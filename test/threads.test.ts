@@ -4,10 +4,10 @@ import type { AddressInfo } from "node:net";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createApp } from "../app.js";
 import { createMigrator } from "../db/migrator.js";
-import { createSession, SESSION_COOKIE } from "../lib/sessions.js";
-import { timeAgo } from "../lib/threads.js";
-import { PHOTO_URL } from "../lib/profile-photo.js";
-import type { ThreadDetailData, ThreadListData } from "../src/threads.js";
+import { createSession, SESSION_COOKIE } from "../src/features/auth/sessions.js";
+import { timeAgo } from "../src/features/threads/queries.js";
+import { PHOTO_URL } from "../src/features/profile/photo.js";
+import type { ThreadDetailData, ThreadListData } from "../src/features/threads/threads.js";
 import { createTestDatabase } from "./helpers/db.js";
 
 test("public threads", async (t) => {

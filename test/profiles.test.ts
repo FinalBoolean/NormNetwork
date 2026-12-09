@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { MAX_PHOTO_BYTES, processPhoto } from "../lib/profile-photo.js";
+import { MAX_PHOTO_BYTES, processPhoto } from "../src/features/profile/photo.js";
 import test from "node:test";
 import type { AddressInfo } from "node:net";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createApp } from "../app.js";
 import { createMigrator } from "../db/migrator.js";
-import { createSession, SESSION_COOKIE } from "../lib/sessions.js";
+import { createSession, SESSION_COOKIE } from "../src/features/auth/sessions.js";
 import { createTestDatabase } from "./helpers/db.js";
 
 // No application DATABASE_URL is needed: routes use the injected test database.

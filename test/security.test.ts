@@ -6,7 +6,7 @@ import express from "express";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createApp } from "../app.js";
 import { createMigrator } from "../db/migrator.js";
-import { hashPassword } from "../lib/passwords.js";
+import { hashPassword } from "../src/features/auth/passwords.js";
 import { RateLimiter } from "../lib/rate-limit.js";
 import { securityHeaders } from "../middleware/security.js";
 import { createTestDatabase } from "./helpers/db.js";
