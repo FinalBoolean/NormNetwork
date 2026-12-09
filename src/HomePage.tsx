@@ -4,6 +4,14 @@ const DESTINATIONS = [
   {
     href: "/discover",
     eyebrow: "DISCOVER STUDENTS",
+    title: "Browse the whole campus.",
+    body: "Search every student profile and say hello.",
+    icon: "/assets/join/brand-network.svg",
+    darkIcon: true,
+  },
+  {
+    href: "/finder/friends",
+    eyebrow: "FRIEND FINDER",
     title: "Find your people.",
     body: "New faces. Same Niner spirit.",
     icon: "/assets/join/feature-friends.svg",
