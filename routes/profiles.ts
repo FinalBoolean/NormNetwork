@@ -109,6 +109,7 @@ function invalid(
     "major",
     "bio",
     "pronouns",
+    "concentration",
     "profile_picture",
     "visibility",
     "show_age",

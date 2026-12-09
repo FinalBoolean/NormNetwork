@@ -33,7 +33,10 @@ Sprint 4 finished the last two features that showed sample data, added account s
 - Graceful shutdown on deploys, hourly cleanup of expired sessions, one log line per request (no query strings)
 - Built JavaScript is cached for a year (its file name changes with each build); other static files for an hour
 - `robots.txt` keeps signed-in pages out of search engines
-**Testing**: 255 automated tests in 18 files, all passing on PGlite and on a real PostgreSQL server
+**Profile concentration** (migration 022)
+- Optional concentration on the main profile, next to major
+- Shown on your profile and on `/users/:username` whenever that profile is visible; left blank when a program has no concentration
+**Testing**: 256 automated tests in 18 files, all passing on PGlite and on a real PostgreSQL server
 ## Sprint 3 recap
 Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 2 added accounts, profiles, and a finished design for every page. Sprint 3 connected students to each other: they can say what kind of companion they're looking for, find real students on Discover and the Study Buddy and Gaming Partner finders, send and answer friend requests, open each other's profiles, and choose who can see their own profile.
 ### Completed in Sprint 3
@@ -72,13 +75,13 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 |---|---|---|
 | Sign up / Log in | `/signup`, `/login` | Working |
 | Home | `/` | Working |
-| Profile | `/profile` | Working, including privacy settings, pausing, and deleting your profile (login required) |
+| Profile | `/profile` | Working, including privacy settings, an optional concentration, pausing, and deleting your profile (login required) |
 | What you're looking for | `/profile/companions` | Working (login required) |
 | Friend profile | `/profile/friends` | Working: interests and favorite places (login required) |
 | Study partner profile | `/profile/study` | Working (login required) |
 | Gaming partner profile | `/profile/gaming` | Working (login required) |
 | Dating preferences | `/profile/dating` | Working, 18+ only (login required) |
-| Student profile | `/users/:username` | Working, follows the student's privacy settings; Connect, Accept/Decline, or your current status (login required) |
+| Student profile | `/users/:username` | Working, follows the student's privacy settings and shows a concentration when one is set; Connect, Accept/Decline, or your current status (login required) |
 | Discover | `/discover` | Search student profiles and send connection requests; follows each student's privacy settings (login required) |
 | Friend Finder | `/finder/friends` | Working: real students one at a time, search, interest filters, and Connect; follows privacy settings (login required to see students) |
 | Study Buddy Finder | `/finder/study` | Working: real students, search, course filters, and Connect on each card; follows privacy settings (login required) |
@@ -91,7 +94,6 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 - **Email verification.** Sign-up checks for a UNC Charlotte address but doesn't yet confirm the student owns it, so someone could register with another student's email. This needs an email provider (for example Resend or SendGrid) and is the most important item before a wide launch. Password reset needs the same provider.
 - **Reporting and blocking.** The guidelines ask students to report problems by email (`CONTACT_EMAIL`); there is no in-app report button, block list, or moderator view yet.
 - Emoji reactions on threads (likes are done)
-- Concentration on the main profile
 ## Intended Features
  ### Account & Verification
  - Sign-up with your verified UNC Charlotte email to ensure that only real UNCC students can join
@@ -126,7 +128,7 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 - **GitHub Actions for automated tests against PostgreSQL, and deploys to Render**
 - **Render for hosting (web service + managed PostgreSQL)**
 ## Database
-The database has fourteen tables, created by the 21 migrations in `migrations/`:
+The database has fourteen tables, created by the 22 migrations in `migrations/`:
 | Table | Purpose |
 |---|---|
 | `users` | Accounts: username, email, and password hash |
@@ -146,7 +148,7 @@ The database has fourteen tables, created by the 21 migrations in `migrations/`:
 ![Entity relationship diagram](erd.png)
 The diagram was made in Sprint 1, so it doesn't show the `sessions`, `profile_photos`, `companion_types`, or `dating_preferences` tables,
 the columns migrations 013 and 014 added to `study_finder` and `gaming_finder`, the friend request rules from migration 016,
-the columns migrations 017, 018, and 019 added to `profiles` (privacy, pronouns, and pausing),
+the columns migrations 017, 018, 019, and 022 added to `profiles` (privacy, pronouns, pausing, and concentration),
 or the `thread_likes` table and thread rules from migration 020 and the friend profile changes from migration 021.
 ## Setup/Run Instructions
 You need Node.js 22.12 or newer and Docker (for the local PostgreSQL database).

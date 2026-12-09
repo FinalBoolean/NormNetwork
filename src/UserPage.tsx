@@ -12,6 +12,7 @@ export default function UserPage({
   const details = [
     ["Year", person.class],
     ["Major", person.major],
+    person.concentration ? ["Concentration", person.concentration] : null,
     person.gender ? ["Gender", person.gender] : null,
     ["Campus", "UNC Charlotte"],
   ].filter((row): row is [string, string] => row !== null);

@@ -51,6 +51,7 @@ export interface Profile {
   class: string;
   gender: string;
   major: string;
+  concentration: string | null;
   visibility: ProfileVisibility;
   show_age: boolean;
   show_gender: boolean;
@@ -62,6 +63,7 @@ export interface Profile {
 export interface PublicProfile {
   username: string;
   major: string;
+  concentration: string | null;
   class: string;
   profile_picture: string | null;
   age?: number;

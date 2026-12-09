@@ -27,6 +27,7 @@ export interface ProfileRecord extends PrivacySettings {
   class: string;
   gender: string;
   major: string;
+  concentration: string | null;
 }
 
 export interface Viewer {
@@ -97,6 +98,7 @@ export function presentProfile(
   const person: PublicProfile = {
     username: profile.username,
     major: profile.major,
+    concentration: profile.concentration,
     class: profile.class,
     profile_picture: publicPhoto(profile),
     hidden,
@@ -117,6 +119,7 @@ const PROFILE_COLUMNS = [
   "profiles.class",
   "profiles.gender",
   "profiles.major",
+  "profiles.concentration",
   "profiles.visibility",
   "profiles.show_age",
   "profiles.show_gender",

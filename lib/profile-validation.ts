@@ -30,10 +30,11 @@ const limits = {
   major: 255,
   bio: 2000,
   pronouns: 30,
+  concentration: 80,
   profile_picture: 2048,
 } as const;
 
-const optionalFields = ["bio", "profile_picture", "pronouns"] as const;
+const optionalFields = ["bio", "profile_picture", "pronouns", "concentration"] as const;
 type OptionalField = (typeof optionalFields)[number];
 
 function isOptionalField(field: keyof typeof limits): field is OptionalField {

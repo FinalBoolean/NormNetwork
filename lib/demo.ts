@@ -32,6 +32,7 @@ interface DemoStudent {
   gender: string;
   pronouns?: string;
   major: string;
+  concentration?: string;
   bio: string;
   visibility?: Visibility;
   friends?: { interest: string; hangouts?: string };
@@ -62,6 +63,7 @@ export const DEMO_STUDENTS: DemoStudent[] = [
     gender: "Man",
     pronouns: "he/him",
     major: "Computer Science",
+    concentration: "Software Engineering",
     bio: "Demo account for presenting Norm's Network. Always looking for a study group or a duo partner.",
     friends: { interest: "Coffee, Video games, Hiking, Board games", hangouts: "Atkins Library, Student Union" },
     study: {
@@ -415,6 +417,7 @@ export async function seedDemo(
           gender: student.gender,
           pronouns: student.pronouns ?? null,
           major: student.major,
+          concentration: student.concentration ?? null,
           bio: student.bio,
           visibility: student.visibility ?? "campus",
           profile_picture: photo ? PHOTO_URL : null,

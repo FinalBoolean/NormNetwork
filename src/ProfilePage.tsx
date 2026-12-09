@@ -50,6 +50,12 @@ const fields = [
     required: true,
     maxLength: 255,
   },
+  {
+    name: "concentration",
+    label: "Concentration (optional)",
+    type: "text",
+    maxLength: 80,
+  },
 ] as const;
 
 const PRIVACY_FLAGS = [
@@ -168,6 +174,7 @@ export default function ProfilePageView({
     gender: profile?.gender ?? "",
     pronouns: profile?.pronouns ?? "",
     major: profile?.major ?? "",
+    concentration: profile?.concentration ?? "",
     bio: profile?.bio ?? "",
     profile_picture: profile?.profile_picture ?? "",
     visibility: profile?.visibility ?? "private",
@@ -285,7 +292,9 @@ export default function ProfilePageView({
                           placeholder={
                             name === "major"
                               ? "Search for your major..."
-                              : undefined
+                              : name === "concentration"
+                                ? "For example, Software Engineering"
+                                : undefined
                           }
                           autoComplete={name === "major" ? "off" : undefined}
                           aria-invalid={errors[name] ? true : undefined}
@@ -313,6 +322,12 @@ export default function ProfilePageView({
                             . Choose Undecided if you have not declared a major.
                           </p>
                         </>
+                      )}
+                      {name === "concentration" && (
+                        <p className="field-hint">
+                          Add one if your program has it. Leave this blank if it
+                          does not.
+                        </p>
                       )}
                       {name === "age" && (
                         <p className="field-hint">
@@ -460,6 +475,9 @@ export default function ProfilePageView({
                     {[
                       ["Year", profile.class],
                       ["Major", profile.major],
+                      ...(profile.concentration
+                        ? [["Concentration", profile.concentration]]
+                        : []),
                       ["Gender", profile.gender],
                       ...(profile.pronouns
                         ? [["Pronouns", profile.pronouns]]

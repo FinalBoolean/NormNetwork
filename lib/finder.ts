@@ -92,6 +92,7 @@ export async function findCandidates(
       "profiles.class",
       "profiles.gender",
       "profiles.major",
+      "profiles.concentration",
       "profiles.visibility",
       "profiles.show_age",
       "profiles.show_gender",

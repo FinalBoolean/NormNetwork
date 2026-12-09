@@ -27,6 +27,7 @@ export interface Database {
     class: string;
     gender: string;
     major: string;
+    concentration: string | null;
     visibility: Generated<"campus" | "friends" | "private">;
     show_age: Generated<boolean>;
     show_gender: Generated<boolean>;

@@ -177,6 +177,52 @@ test("profile CRUD and React forms", async (t) => {
       },
     );
     await t.test(
+      "stores an optional concentration and shows it on student profiles",
+      async () => {
+        assert.equal(
+          (
+            await api("PATCH", {
+              concentration: "Software Engineering",
+              visibility: "campus",
+            })
+          ).status,
+          200,
+        );
+        assert.equal(
+          (await (await api()).json()).concentration,
+          "Software Engineering",
+        );
+        const ownPage = await (await page()).text();
+        assert.match(ownPage, /Software Engineering/);
+        const theirs = await fetch(`${base}/users/${alice.user.username}`, {
+          headers: { cookie: bob.cookie },
+        });
+        assert.equal(theirs.status, 200);
+        const theirPage = await theirs.text();
+        assert.match(theirPage, /Concentration/);
+        assert.match(theirPage, /Software Engineering/);
+        assert.equal(
+          (await api("PATCH", { concentration: "x".repeat(81) })).status,
+          400,
+        );
+        assert.equal((await api("PATCH", { concentration: "   " })).status, 200);
+        assert.equal((await (await api()).json()).concentration, null);
+        const cleared = await fetch(`${base}/users/${alice.user.username}`, {
+          headers: { cookie: bob.cookie },
+        });
+        assert.doesNotMatch(await cleared.text(), /Software Engineering/);
+        assert.equal((await api("PATCH", { visibility: "private" })).status, 200);
+        assert.equal(
+          (
+            await fetch(`${base}/users/${alice.user.username}`, {
+              headers: { cookie: bob.cookie },
+            })
+          ).status,
+          404,
+        );
+      },
+    );
+    await t.test(
       "HTML edits validate, preserve entered values, and redirect on save",
       async () => {
         const edit = await page("/profile?edit=1");

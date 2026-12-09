@@ -99,7 +99,7 @@ function Privacy({ email }: { email?: string | null }) {
           </li>
           <li>
             <strong>Your profile:</strong> age, class standing, gender, pronouns,
-            major, bio, photo, and your privacy settings.
+            major, concentration, bio, photo, and your privacy settings.
           </li>
           <li>
             <strong>What you’re looking for:</strong> your friend, study partner,
