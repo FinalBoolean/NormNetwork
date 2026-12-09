@@ -6,7 +6,7 @@ import type { ConnectionTarget } from "./discovery.js";
  * Friends page, all three finders, and /users/:username.
  *
  * - none: Connect posts a friend request
- * - sent: "Request sent"
+ * - sent: "Request sent" and Cancel request
  * - incoming: Accept and Decline
  * - friends: "Connected"
  *
@@ -40,7 +40,22 @@ export function ConnectionActions({
     return <span className="friend-pending">Connected</span>;
   }
   if (person.connection === "sent") {
-    return <span className="friend-pending">Request sent</span>;
+    if (person.requestId === null) return <span className="friend-pending">Request sent</span>;
+    return (
+      <div className="connection-request-actions">
+        <span className="friend-pending">Request sent</span>
+        <form method="post" action={`/friends/requests/${person.requestId}/cancel`}>
+          <input type="hidden" name="returnTo" value={returnTo} />
+          <button
+            type="submit"
+            className="finder-btn finder-btn-secondary"
+            aria-label={`Cancel request to ${person.username}`}
+          >
+            Cancel request
+          </button>
+        </form>
+      </div>
+    );
   }
   if (person.connection === "incoming" && person.requestId !== null) {
     return (
