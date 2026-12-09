@@ -293,6 +293,10 @@ describe("authentication", () => {
       assert.match(home, new RegExp(`Welcome back, Norm_${id}`));
       assert.match(home, /action="\/logout"/);
       assert.doesNotMatch(home, /href="\/login"/);
+      // Every finder has a card on the signed-in home page.
+      for (const href of ["/discover", "/finder/friends", "/finder/study", "/finder/gaming"])
+        assert.match(home, new RegExp(`class="home-card" href="${href.replace(/\//g, "\\/")}"`), href);
+      assert.match(home, /FRIEND FINDER/);
     });
 
     test("invalid input re-renders the form with field errors and keeps safe values", async () => {
