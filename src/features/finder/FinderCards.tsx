@@ -16,17 +16,21 @@ export function useCandidates<T extends FinderCandidate>(candidates: T[]) {
   };
 }
 
-export function candidateName(candidate: FinderCandidate) {
+export function candidateName(candidate: { username: string; age?: number }) {
   return candidate.age === undefined
     ? candidate.username
     : `${candidate.username}, ${candidate.age}`;
 }
 
-export function profileHref(candidate: FinderCandidate) {
+export function profileHref(candidate: { username: string }) {
   return `/users/${encodeURIComponent(candidate.username)}`;
 }
 
-export function CandidatePhoto({ candidate }: { candidate: FinderCandidate }) {
+export function CandidatePhoto({
+  candidate,
+}: {
+  candidate: { username: string; profilePicture: string | null };
+}) {
   const [failed, setFailed] = useState(false);
   return candidate.profilePicture && !failed ? (
     <img

@@ -77,6 +77,13 @@ export interface Database {
     age_max: number;
     looking_for: string;
   };
+  dating_likes: {
+    from_user_id: number;
+    to_user_id: number;
+    // false is a pass; passing on a match unmatches
+    liked: boolean;
+    created_at: Timestamp;
+  };
   threads: {
     id: Generated<number>;
     profile_id: number;

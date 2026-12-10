@@ -2930,3 +2930,78 @@ a.app-signed-name:hover { text-decoration: underline; }
 @media (max-width: 600px) {
   .join-demo { flex-direction: column; align-items: stretch; }
 }
+
+/* Dating finder */
+.dating-form { display: contents; }
+.dating-match-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--join-green);
+  color: #fff;
+  border-radius: 20px;
+  padding: 20px 24px;
+}
+.dating-match-banner div { flex: 1; min-width: 0; }
+.dating-match-banner h2 { margin: 0 0 2px; font-size: 22px; letter-spacing: -0.5px; }
+.dating-match-banner p { margin: 0; color: var(--join-mint); font-size: 14px; }
+.dating-matches {
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px 24px;
+}
+.dating-matches h2 { margin: 0 0 14px; font-size: 18px; color: var(--join-ink); }
+.dating-matches ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dating-matches li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dating-match-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--join-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.dating-match-person:hover { text-decoration: underline; }
+.dating-match-photo {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 100px;
+  overflow: hidden;
+  background: var(--join-green-deep);
+}
+.dating-match-photo .finder-card-img.person-avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  letter-spacing: 0;
+  color: var(--join-mint);
+}
+.dating-unmatch {
+  background: transparent;
+  border: 0;
+  padding: 6px 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--join-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: 420px) {
+  .finder-mode-tab img { display: none; }
+}
