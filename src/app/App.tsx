@@ -26,6 +26,9 @@ import HomePage from "../features/site/HomePage.js";
 import ErrorPage from "../features/site/ErrorPage.js";
 import AccountPage, { type AccountData } from "../features/account/AccountPage.js";
 import LegalPage from "../features/site/LegalPage.js";
+import MessagesPage from "../features/messages/MessagesPage.js";
+import ConversationPage from "../features/messages/ConversationPage.js";
+import type { ConversationData, MessagesInboxData } from "../features/messages/messages.js";
 import {
   CompanionTypesPage,
   DatingPreferencesPage,
@@ -61,6 +64,12 @@ export interface PageProps {
   thread?: ThreadDetailData;
   threadForm?: { mode: "new" | "edit"; threadId?: number; hasProfile: boolean };
   account?: AccountData;
+  /** Direct messages inbox (/messages). */
+  messages?: MessagesInboxData;
+  /** One conversation (/messages/:username). */
+  conversation?: ConversationData;
+  /** The ?before= message id while reading an older page of a conversation. */
+  before?: number;
   /** One-click demo log-in for class presentations (DEMO_MODE=1). */
   demo?: { username: string; password: string };
   /** Shown on the policy pages; from CONTACT_EMAIL. */
@@ -166,6 +175,14 @@ export default function App(props: PageProps) {
 
   if (page === "friends") {
     return <FriendsPageView {...props} />;
+  }
+
+  if (page === "messages") {
+    return <MessagesPage {...props} />;
+  }
+
+  if (page === "conversation") {
+    return <ConversationPage {...props} />;
   }
 
   if (page === "account") {

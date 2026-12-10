@@ -10,6 +10,7 @@ import {
   clearDemo,
   demoPassword,
   seedDemo,
+  seedDemoMessages,
 } from "../lib/demo.js";
 import { validateProfile } from "../src/features/profile/validation.js";
 import {
@@ -18,6 +19,7 @@ import {
   validateStudyProfile,
 } from "../src/features/profile/companions/validation.js";
 import type { FinderData } from "../src/features/finder/friends/finder.js";
+import type { MessagesInboxData } from "../src/features/messages/messages.js";
 import type { ThreadListData } from "../src/features/threads/threads.js";
 import { createTestDatabase } from "./helpers/db.js";
 
@@ -51,18 +53,27 @@ test("demo data for presentations", async (t) => {
   const server = createApp({ db }).listen(0);
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const base = `http://localhost:${(server.address() as AddressInfo).port}`;
-  const count = async (table: "users" | "threads" | "threads_reply" | "profile_photos") =>
+  const count = async (
+    table: "users" | "threads" | "threads_reply" | "profile_photos" | "conversations" | "messages",
+  ) =>
     (await db.selectFrom(table).select((eb) => eb.fn.countAll<string | number>().as("n")).executeTakeFirstOrThrow()).n;
 
   try {
-    await t.test("seeding adds students, photos, threads, and connections once", async () => {
+    await t.test("seeding adds students, photos, threads, connections, and messages once", async () => {
+      // Nothing to message without the demo students.
+      assert.deepEqual(await seedDemoMessages(db), { created: false });
       assert.deepEqual(await seedDemo(db), { created: true });
+      assert.deepEqual(await seedDemoMessages(db), { created: true });
       assert.equal(Number(await count("users")), DEMO_STUDENTS.length);
       assert.equal(Number(await count("profile_photos")), 4);
       assert.equal(Number(await count("threads")), 7);
+      assert.equal(Number(await count("conversations")), 2);
+      assert.equal(Number(await count("messages")), 8);
       // Running it again changes nothing.
       assert.deepEqual(await seedDemo(db), { created: false });
+      assert.deepEqual(await seedDemoMessages(db), { created: false });
       assert.equal(Number(await count("users")), DEMO_STUDENTS.length);
+      assert.equal(Number(await count("messages")), 8);
     });
 
     let cookie = "";
@@ -105,6 +116,20 @@ test("demo data for presentations", async (t) => {
       assert.match(friends, /maya_patel/);
       assert.match(friends, /leo_chen/);
 
+      const inbox = (await (
+        await fetch(`${base}/messages`, { headers: { cookie, accept: "application/json" } })
+      ).json()) as MessagesInboxData;
+      // Newest conversation first, with jordan's last two messages unread.
+      assert.deepEqual(
+        inbox.conversations.map((c) => [c.with.username, c.unread]),
+        [
+          ["jordan_ellis", 2],
+          ["maya_patel", 0],
+        ],
+      );
+      assert.equal(inbox.conversations[0].lastMessage?.body, "Meet by the game room at 7?");
+      assert.equal(inbox.totalUnread, 2);
+
       const photo = await fetch(`${base}/users/maya_patel/photo`, { headers: { cookie } });
       assert.equal(photo.status, 200);
       assert.equal(photo.headers.get("content-type"), "image/webp");
@@ -123,8 +148,13 @@ test("demo data for presentations", async (t) => {
       assert.equal(Number(await count("threads")), 8);
       await seedDemo(db, { reset: true });
       assert.equal(Number(await count("threads")), 7);
+      // The reset removed norm's conversations with the accounts; seeding adds them back.
+      assert.equal(Number(await count("conversations")), 0);
+      assert.deepEqual(await seedDemoMessages(db), { created: true });
+      assert.equal(Number(await count("conversations")), 2);
       assert.equal(await clearDemo(db), DEMO_STUDENTS.length);
       assert.equal(Number(await count("users")), 1);
+      assert.equal(Number(await count("messages")), 0);
     });
 
     await t.test("without DEMO_MODE there is no demo log-in", async () => {

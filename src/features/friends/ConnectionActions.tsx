@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ConnectionTarget } from "../discover/discovery.js";
+import { messagesHref } from "../messages/messages.js";
 
 /**
  * The Connect control used everywhere a student appears: Discover, the
@@ -8,11 +9,13 @@ import type { ConnectionTarget } from "../discover/discovery.js";
  * - none: Connect posts a friend request
  * - sent: "Request sent" and Cancel request
  * - incoming: Accept and Decline
- * - friends: "Connected"
+ * - friends: "Connected", plus a Message link when `showMessage` is set
  *
  * Every form posts back to `returnTo`, so the student stays on the page they
  * were on. `className` and `children` restyle the Connect button (and, without
  * a profile, the link that replaces it), e.g. the Friend Finder's icon button.
+ * `showMessage` is for roomy layouts (the Friends page and /users/:username);
+ * compact cards leave it off.
  */
 export function ConnectionActions({
   person,
@@ -20,12 +23,14 @@ export function ConnectionActions({
   returnTo,
   className = "finder-btn finder-btn-primary",
   children,
+  showMessage = false,
 }: {
   person: ConnectionTarget;
   hasProfile: boolean;
   returnTo: string;
   className?: string;
   children?: ReactNode;
+  showMessage?: boolean;
 }) {
   if (!hasProfile) {
     return children === undefined ? (
@@ -37,7 +42,19 @@ export function ConnectionActions({
     );
   }
   if (person.connection === "friends") {
-    return <span className="friend-pending">Connected</span>;
+    if (!showMessage) return <span className="friend-pending">Connected</span>;
+    return (
+      <div className="friend-actions">
+        <span className="friend-pending">Connected</span>
+        <a
+          className="finder-btn finder-btn-secondary"
+          href={messagesHref(person.username)}
+          aria-label={`Message ${person.username}`}
+        >
+          Message
+        </a>
+      </div>
+    );
   }
   if (person.connection === "sent") {
     if (person.requestId === null) return <span className="friend-pending">Request sent</span>;

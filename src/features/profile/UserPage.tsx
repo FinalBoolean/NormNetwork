@@ -52,6 +52,7 @@ export default function UserPage({
                     person={relationship}
                     hasProfile={relationship.hasProfile}
                     returnTo={`/users/${encodeURIComponent(person.username)}`}
+                    showMessage
                   />
                 </div>
               )}

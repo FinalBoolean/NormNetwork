@@ -22,6 +22,14 @@ Sprint 4 finished the last two features that showed sample data, added account s
 - New friend profile: pick interests from quick picks or add your own, and list places you like to go
 - Search by interest, major, class, or favorite place, and filter by any of your interests
 - Students with the most interests in common come first; cards show where they like to hang out
+**Direct messages** (`/messages`, `/messages/:username`; migration 023)
+- Send private messages to your accepted friends; the inbox lists your conversations, newest first, with unread counts, and friends you haven't messaged yet
+- Opening a conversation marks it read and shows the latest 50 messages, with a link to older ones
+- You can only start or send messages to friends, and both of you need an active profile: you can't send while your profile is paused, or to a student who paused theirs
+- After unfriending or pausing, the conversation history stays readable; only sending is blocked
+- Delete your own messages; deleting a profile or account deletes its messages and conversations
+- Names always show; photos and profile links follow the other student's privacy settings
+- Limits: messages up to 2000 characters, and 120 messages per student per hour
 **Account settings** (`/account`)
 - Change your password (signs out every other device)
 - Sign out everywhere else
@@ -29,12 +37,12 @@ Sprint 4 finished the last two features that showed sample data, added account s
 **Demo data for presentations** (`npm run db:seed`)
 - Ten sample students from the designs (Maya, Aisha, Jordan, Leo, and more), four with profile photos, each with friend, study, and gaming profiles
 - Seven threads across every category, with replies and likes
-- A demo account, **norm**, with two friends, two requests to answer, and one sent request
+- A demo account, **norm**, with two friends, two requests to answer, one sent request, and conversations with both friends (two unread messages from jordan_ellis)
 - With `DEMO_MODE=1`, the log-in and sign-up pages show a **Log in as norm** button
 **Policy pages**: Community Guidelines (`/guidelines`), Privacy Policy (`/privacy`), and Terms of Service (`/terms`), linked from sign-up and every sidebar
 **Production hardening**
 - Security headers on every response, including a strict Content-Security-Policy (only the site's own scripts run) and HSTS in production
-- Log-in attempts are limited per network and per account (10 wrong passwords locks that account for 15 minutes); sign-ups, friend requests, and posts are limited too
+- Log-in attempts are limited per network and per account (10 wrong passwords locks that account for 15 minutes); sign-ups, friend requests, posts, and direct messages are limited too
 - Malformed or oversized request bodies get a 400 or 413 instead of a 500
 - The database pool survives dropped connections instead of crashing the server, and slow queries time out after 15 seconds
 - Graceful shutdown on deploys, hourly cleanup of expired sessions, one log line per request (no query strings)
@@ -92,6 +100,8 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 | Gaming Partner Finder | `/finder/gaming` | Working: real students, search, game and platform filters, and Connect on each card; follows privacy settings (login required) |
 | Public Threads | `/threads`, `/threads/:id` | Working: post, filter by category, reply, like, edit, and delete (login required to read) |
 | Friends | `/friends` | Incoming and sent requests, accept/decline, and accepted friends; private profiles show only a username (login required) |
+| Messages | `/messages` | Working: your conversations with unread counts, and friends you can start a conversation with (login required) |
+| Conversation | `/messages/:username` | Working: read, send, and delete your own messages; sending only to friends (login required) |
 | Account settings | `/account` | Change password, sign out other devices, delete account (login required) |
 | Policies | `/guidelines`, `/privacy`, `/terms` | Working (public) |
 ### Still to build
@@ -133,7 +143,7 @@ Sprint 1 set up the database, the Express server, and placeholder pages. Sprint 
 - **GitHub Actions for automated tests against PostgreSQL, and deploys to Render**
 - **Render for hosting (web service + managed PostgreSQL)**
 ## Database
-The database has fourteen tables, created by the 21 migrations in `migrations/`:
+The database has seventeen tables, created by the 23 migrations in `migrations/`:
 | Table | Purpose |
 |---|---|
 | `users` | Accounts: username, email, and password hash |
@@ -144,17 +154,21 @@ The database has fourteen tables, created by the 21 migrations in `migrations/`:
 | `study_finder` | Study partner profiles |
 | `gaming_finder` | Gaming partner profiles |
 | `dating_preferences` | Dating preferences (18+ only) |
+| `dating_likes` | Likes and passes in the dating finder; two likes make a match |
 | `threads` | Public threads |
 | `threads_reply` | Replies to threads |
 | `thread_likes` | Who liked each thread (added in Sprint 4) |
 | `friend_request` | Friend requests and their status |
 | `friends` | Accepted friendships |
+| `conversations` | One private conversation per pair of students, with each student's last-read message (added in Sprint 4) |
+| `messages` | Direct messages in a conversation (added in Sprint 4) |
 | `sessions` | Login sessions (added in Sprint 2) |
 ![Entity relationship diagram](erd.png)
 The diagram was made in Sprint 1, so it doesn't show the `sessions`, `profile_photos`, `companion_types`, or `dating_preferences` tables,
 the columns migrations 013 and 014 added to `study_finder` and `gaming_finder`, the friend request rules from migration 016,
 the columns migrations 017, 018, and 019 added to `profiles` (privacy, pronouns, and pausing),
-or the `thread_likes` table and thread rules from migration 020 and the friend profile changes from migration 021.
+the `thread_likes` table and thread rules from migration 020, the friend profile changes from migration 021,
+or the `conversations` and `messages` tables from migration 023.
 ## Setup/Run Instructions
 You need Node.js 22.12 or newer and Docker (for the local PostgreSQL database).
 ### 1. Clone the repository
@@ -178,7 +192,7 @@ npm run db:migrate  # creates every table
 ```bash
 npm run db:seed
 ```
-This adds the sample students, threads, and connections. With `DEMO_MODE=1` in `.env` (the default in `.env.example`), the log-in page has a **Log in as norm** button; the password for every demo account is `niners-demo`.
+This adds the sample students, threads, connections, and messages. With `DEMO_MODE=1` in `.env` (the default in `.env.example`), the log-in page has a **Log in as norm** button; the password for every demo account is `niners-demo`.
 
 Before presenting, run `npm run db:seed -- --reset` to undo anything you changed while practicing: it deletes the demo accounts and everything they made, then adds them again with fresh timestamps. `npm run db:seed -- --clear` removes them without adding them back. Accounts you made yourself are never touched; demo accounts are the ones with an `@demo.test` email.
 ### 5. Run the app

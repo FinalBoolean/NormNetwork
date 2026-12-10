@@ -53,6 +53,12 @@ const NAV_ITEMS = [
     activeIcon: "/assets/friends/nav-friends-active.svg",
   },
   {
+    href: "/messages",
+    label: "Messages",
+    icon: "/assets/messages/nav-messages.svg",
+    activeIcon: "/assets/messages/nav-messages-active.svg",
+  },
+  {
     href: "/profile",
     label: "You",
     icon: "/assets/finder/nav-you.svg",

@@ -4,7 +4,7 @@ import test from "node:test";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createMigrator } from "../db/migrator.js";
 import { createTestDatabase } from "./helpers/db.js";
-const MIGRATION_COUNT = 22;
+const MIGRATION_COUNT = 23;
 test("migrations apply, enforce relationships, roll back, and reapply", async () => {
   const db = createTestDatabase();
   const migrator = createMigrator(db);
@@ -297,6 +297,41 @@ test("migrations apply, enforce relationships, roll back, and reapply", async ()
         .execute(),
       { code: "23514" },
     );
+    // Direct messages (migration 023)
+    const conversation = await db
+      .insertInto("conversations")
+      .values({ profile_a_id: profile.id, profile_b_id: other.id })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    assert.equal(conversation.profile_a_last_read, 0);
+    assert.equal(conversation.profile_b_last_read, 0);
+    assert.ok(conversation.last_message_at);
+    await assert.rejects(
+      db
+        .insertInto("conversations")
+        .values({ profile_a_id: profile.id, profile_b_id: other.id })
+        .execute(),
+      { code: "23505" },
+    );
+    await assert.rejects(
+      db
+        .insertInto("conversations")
+        .values({ profile_a_id: other.id, profile_b_id: profile.id })
+        .execute(),
+      { code: "23514" },
+    );
+    await db
+      .insertInto("messages")
+      .values({ conversation_id: conversation.id, sender_id: other.id, body: "Hi" })
+      .execute();
+    for (const body of ["   ", "x".repeat(2001)])
+      await assert.rejects(
+        db
+          .insertInto("messages")
+          .values({ conversation_id: conversation.id, sender_id: profile.id, body })
+          .execute(),
+        { code: "23514" },
+      );
     await db.deleteFrom("users").where("id", "=", user.id).execute();
     for (const table of [
       "friend_finder",
@@ -309,6 +344,8 @@ test("migrations apply, enforce relationships, roll back, and reapply", async ()
       "thread_likes",
       "friend_request",
       "friends",
+      "conversations",
+      "messages",
       "sessions",
     ] as const) {
       assert.deepEqual(await db.selectFrom(table).selectAll().execute(), []);

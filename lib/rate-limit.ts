@@ -70,6 +70,7 @@ export const LIMITS = {
   threadsPerUser: { max: 10, windowMs: 60 * 60_000 },
   repliesPerUser: { max: 60, windowMs: 60 * 60_000 },
   friendRequestsPerUser: { max: 60, windowMs: 60 * 60_000 },
+  messagesPerUser: { max: 120, windowMs: 60 * 60_000 },
 } satisfies Record<string, Rule>;
 
 export function limiterFor(req: Request): RateLimiter | undefined {

@@ -6,8 +6,8 @@ import { hashPassword } from "../src/features/auth/passwords.js";
 import { PHOTO_URL, processPhoto } from "../src/features/profile/photo.js";
 
 // Demo data for class presentations: students from the original designs,
-// their partner profiles, friendships, friend requests, threads, replies, and
-// likes. Run with `npm run db:seed` (see scripts/seed.ts).
+// their partner profiles, friendships, friend requests, threads, replies,
+// likes, and direct messages. Run with `npm run db:seed` (see scripts/seed.ts).
 //
 // Every demo account uses an @demo.test email (.test is reserved, so it can
 // never be a real address), which is how --reset finds and removes them.
@@ -538,4 +538,113 @@ export async function seedDemo(
     }
   });
   return { created: true };
+}
+
+/**
+ * Direct messages between norm and two friends, oldest first. `ago` is how
+ * long before seeding each was sent. `unread` marks where norm stopped
+ * reading, so the inbox has something to show as new.
+ */
+const CONVERSATIONS: {
+  with: string;
+  messages: { from: string; body: string; ago: number; unread?: boolean }[];
+}[] = [
+  {
+    with: "maya_patel",
+    messages: [
+      { from: "maya_patel", body: "Are you still coming to the ITSC 2214 study group Tuesday?", ago: 26 * HOUR },
+      { from: DEMO_USERNAME, body: "Yes! Atkins after 4 works for me.", ago: 25 * HOUR },
+      { from: "maya_patel", body: "Perfect. I'll grab a table on the third floor.", ago: 24 * HOUR },
+      { from: DEMO_USERNAME, body: "I'll bring the practice exam from last year.", ago: 23 * HOUR },
+    ],
+  },
+  {
+    with: "jordan_ellis",
+    messages: [
+      { from: DEMO_USERNAME, body: "Smash night at the Union this Friday?", ago: 3 * HOUR },
+      { from: "jordan_ellis", body: "Definitely. I'll bring my GameCube controller.", ago: 2 * HOUR },
+      { from: "jordan_ellis", body: "Leo's coming too, so we can do doubles.", ago: 90 * MINUTE, unread: true },
+      { from: "jordan_ellis", body: "Meet by the game room at 7?", ago: 80 * MINUTE, unread: true },
+    ],
+  },
+];
+
+/**
+ * Adds norm's demo conversations. Does nothing when norm already has one (so
+ * it's safe to run again), or when the demo students aren't loaded.
+ * Deleting the demo accounts removes these too (ON DELETE CASCADE).
+ */
+export async function seedDemoMessages(
+  db: Db,
+  { now = new Date() }: { now?: Date } = {},
+) {
+  const at = (ago: number) => new Date(now.getTime() - ago);
+  return db.transaction().execute(async (trx) => {
+    const usernames = [DEMO_USERNAME, ...CONVERSATIONS.map((c) => c.with)];
+    const rows = await trx
+      .selectFrom("users")
+      .innerJoin("profiles", "profiles.user_id", "users.id")
+      .select(["users.username", "profiles.id as profileId"])
+      .where("users.username", "in", usernames)
+      .execute();
+    const profileIds = new Map(rows.map((row) => [row.username, row.profileId]));
+    const norm = profileIds.get(DEMO_USERNAME);
+    if (norm === undefined) return { created: false };
+
+    const existing = await trx
+      .selectFrom("conversations")
+      .select("id")
+      .where((eb) => eb.or([eb("profile_a_id", "=", norm), eb("profile_b_id", "=", norm)]))
+      .executeTakeFirst();
+    if (existing) return { created: false };
+
+    const id = (username: string) => {
+      const profileId = profileIds.get(username);
+      if (profileId === undefined) throw new Error(`Demo messages name an unknown student: ${username}`);
+      return profileId;
+    };
+    for (const conversation of CONVERSATIONS) {
+      const [first, second] = orderedPair(norm, id(conversation.with));
+      const { messages } = conversation;
+      const row = await trx
+        .insertInto("conversations")
+        .values({
+          profile_a_id: first,
+          profile_b_id: second,
+          created_at: at(messages[0].ago),
+          last_message_at: at(messages[messages.length - 1].ago),
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+
+      // Norm has read everything before the first unread message; the
+      // friend has read the whole conversation.
+      let normRead = 0;
+      let lastId = 0;
+      for (const message of messages) {
+        const inserted = await trx
+          .insertInto("messages")
+          .values({
+            conversation_id: row.id,
+            sender_id: id(message.from),
+            body: message.body,
+            created_at: at(message.ago),
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        lastId = inserted.id;
+        if (!message.unread) normRead = inserted.id;
+      }
+      const normIsA = first === norm;
+      await trx
+        .updateTable("conversations")
+        .set({
+          profile_a_last_read: normIsA ? normRead : lastId,
+          profile_b_last_read: normIsA ? lastId : normRead,
+        })
+        .where("id", "=", row.id)
+        .execute();
+    }
+    return { created: true };
+  });
 }
