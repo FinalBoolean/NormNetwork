@@ -41,6 +41,9 @@ export function reactPages(clientScript?: string): RequestHandler {
         thread: data.thread,
         threadForm: data.threadForm,
         account: data.account,
+        messages: data.messages,
+        conversation: data.conversation,
+        before: data.before,
         contactEmail: data.contactEmail,
         demo: data.demo,
         values: data.values,
@@ -62,7 +65,10 @@ export function reactPages(clientScript?: string): RequestHandler {
           <meta charSet="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{`${props.title} - Norm's Network`}</title>
+          <meta name="color-scheme" content="light dark" />
           <link rel="stylesheet" href="/css/styles.css" />
+          {/* Dark mode, following the device setting; must load after styles.css. */}
+          <link rel="stylesheet" href="/css/dark.css" />
         </head>,
       );
 

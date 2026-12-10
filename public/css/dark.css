@@ -1,0 +1,151 @@
+/* Dark mode. Follows the device's light/dark setting (prefers-color-scheme).
+   Loaded after styles.css: the variables re-theme most of the site, and the
+   overrides below cover rules in styles.css that set light colors directly.
+   When you add a rule with a light color to styles.css, add its dark twin here. */
+
+:root { color-scheme: light dark; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e3ebe6;
+    --muted: #9fb0a6;
+    --line: #2c3933;
+    --bg: #0f1512;
+    --surface: #18211c;
+    --raised: #1d2722;
+    --gold-light: #2c281b;
+    --green: #6fcda3;
+    --green-dark: #8fd6b5;
+
+    --join-bg: #0f1512;
+    --join-green: #6fcda3;
+    --join-green-deep: #0b3a2c;
+    --join-ink: #e3ebe6;
+    --join-muted: #9fb0a6;
+    --join-gold: #cdb57a;
+    --join-line: #2c3933;
+    --join-mint: #1b3027;
+
+    /* Brand green behind white text */
+    --fill-green: #1d7a57;
+    --fill-green-deep: #145a40;
+    /* Soft text on deep green panels */
+    --on-fill-soft: #cfe6d9;
+  }
+
+  /* Icons are drawn in dark green; lighten them so they show on dark surfaces.
+     :where() keeps this at zero specificity, so icon filters in styles.css win. */
+  :where(img[src^="/assets/"][src$=".svg"]:not([src*="white"]):not([src*="brand"])) {
+    filter: brightness(2.1) saturate(0.85);
+  }
+
+  .site-header { background: var(--fill-green); }
+  .btn { background: var(--fill-green); }
+  .btn:hover { background: var(--fill-green-deep); }
+  .badge { color: #e0cc94; }
+  .field.has-error input { border-color: #e5675d; }
+  .alert-error { background: #3b1f1d; color: #f4a9a3; border: 1px solid #7a3530; }
+  .alert-info { border: 1px solid #4a4230; }
+  .join-brand { color: var(--join-green); }
+  .join-brand-emblem { background: var(--fill-green); }
+  .join-btn-primary { background: var(--fill-green); }
+  .join-invite-lede { color: var(--on-fill-soft); }
+  .join-feature-body { color: var(--on-fill-soft); }
+  .join-assurance { color: var(--on-fill-soft); }
+  .join-progress-active { background: var(--fill-green); }
+  .join-input-wrap input { background: var(--surface); }
+  .join-field.has-error .join-input-wrap input { border-color: #e5675d; }
+  .app-brand { color: var(--join-green); }
+  .app-brand-emblem { background: var(--fill-green); }
+  .app-topnav { background: var(--surface); }
+  .app-avatar { background: #302b1d; }
+  .finder-sidebar-link.is-active { background: var(--fill-green); }
+  .finder-chip.is-active { background: var(--fill-green); }
+  .finder-card { background: var(--surface); }
+  .finder-card-initials { color: var(--on-fill-soft); }
+  .finder-photo-progress span.is-on { background: var(--surface); }
+  .finder-hangout { background: #302b1d; }
+  .finder-btn-primary { background: var(--fill-green); }
+  .match-card { background: var(--surface); }
+  .match-stat-icon { background: var(--surface); }
+  .finder-search input { background: var(--surface); }
+  .match-initials { color: var(--on-fill-soft); }
+  .match-empty { background: var(--surface); }
+  .profile-card { background: var(--surface); }
+  .profile-hangouts li { background: #302b1d; }
+  .threads-sidebar .finder-sidebar-link.is-active, .friends-sidebar .finder-sidebar-link.is-active { background: var(--fill-green); }
+  .thread-card { background: var(--surface); }
+  .thread-create { background: var(--surface); }
+  .friends-search { background: var(--surface); }
+  .friend-row { background: var(--surface); }
+  .home-lede { color: var(--on-fill-soft); }
+  .home-card { background: var(--surface); }
+  .home-card-icon-dark { background: var(--fill-green); }
+  .error-card { background: var(--surface); }
+  .profile-form .has-error select { border-color: #e5675d; }
+  .profile-page .profile-card { border: 1px solid var(--line); }
+  .profile-saved-notice { background: #1b3a2b; color: #8fd6b5; }
+  .profile-photo-panel { background: var(--raised); border-right: 1px solid var(--line); }
+  .profile-photo-preview { background: #1f2a24; }
+  .profile-photo-empty { background: radial-gradient(circle at 30% 20%, #2c2a1f, #1d2d24); }
+  .profile-photo-empty > span { color: #9fd8bd; }
+  .profile-photo-empty p { color: #a3b6aa; }
+  .profile-preview-label { background: rgb(20 28 24 / 88%); color: #9fd8bd; }
+  .profile-photo-picker { border: 1px dashed #4d6156; background: var(--surface); }
+  .profile-photo-picker label { color: #9fd8bd; }
+  .profile-photo-picker:hover { background: var(--raised); }
+  .profile-photo-cancel { color: #a3b6aa; }
+  .profile-photo-filename { color: #9fd8bd; }
+  .profile-page .profile-details div { border: 1px solid var(--line); background: var(--raised); }
+  .choice { border: 1px solid var(--line); background: var(--raised); }
+  .choice:hover { border-color: #4d6156; }
+  .choice.is-disabled:hover { border-color: var(--line); }
+  .choice-field.has-error .choice { border-color: #7a3530; }
+  .companion-privacy { background: #302b1d; }
+  .companion-remove { border-top: 1px solid var(--line); }
+  .companion-remove-btn { border: 1px solid #7a3530; background: var(--surface); color: #f4a9a3; }
+  .companion-remove-btn:hover { background: #3b1f1d; }
+  .profile-manage-row { border: 1px solid var(--line); background: var(--raised); }
+  .profile-delete { border-top: 1px solid var(--line); }
+  .profile-delete summary { color: #f4a9a3; }
+  .companion-overview { border: 1px solid var(--line); background: var(--surface); }
+  .companion-card { border: 1px solid var(--line); background: var(--raised); }
+  .companion-status.is-active { background: #1b3a2b; color: #8fd6b5; }
+  .companion-status.is-setup { background: #302b1d; color: #e0cc94; }
+  .companion-status.is-paused { background: #272f2b; color: #b3bcb6; }
+  .discovery-search input { background: var(--surface); }
+  .discovery-search input:hover { border-color: #43544b; }
+  .discovery-card { background: var(--surface); }
+  .discovery-card:hover { border-color: #43544b; }
+  .discovery-avatar { box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--join-line); }
+  .discovery-card-actions { border-top: 1px solid var(--line); }
+  .discovery-empty { background: var(--surface); }
+  .connections-empty { background: var(--surface); }
+  .thread-like { background: var(--surface); }
+  .thread-confirm summary { color: #f4a9a3; }
+  .thread-confirm[open] form { border: 1px solid #7a3530; background: #3b1f1d; }
+  .thread-confirm p { color: #f4a9a3; }
+  .thread-reply-form textarea, .thread-form input, .thread-form select, .thread-form textarea { background: var(--surface); }
+  .thread-form .has-error input, .thread-form .has-error select, .thread-form .has-error textarea, .thread-reply-form textarea[aria-invalid="true"] { border-color: #e5675d; }
+  .legal-card { background: var(--surface); }
+  .join-demo { background: var(--raised); }
+  .dating-match-banner { background: var(--fill-green); }
+  .dating-match-banner p { color: var(--on-fill-soft); }
+  .dating-matches { background: var(--surface); }
+  .dating-match-photo .finder-card-img.person-avatar-placeholder { color: var(--on-fill-soft); }
+  .dm-conversations, .dm-friends { background: var(--surface); }
+  .dm-unread-badge { background: var(--fill-green); }
+  .dm-friend-link:hover .dm-friend-action { background: var(--fill-green); }
+  .dm-thread { background: var(--surface); }
+  .dm-message-mine .dm-message-body { background: var(--fill-green); }
+  .dm-compose { background: var(--surface); }
+  .dm-compose-fields textarea[aria-invalid="true"] { border-color: #e5675d; }
+
+  @media (max-width: 900px) {
+    .finder-mode-tab.is-active { background: var(--fill-green); }
+    .finder-icon-btn { background: var(--surface); }
+    .finder-icon-btn-primary { background: var(--fill-green); }
+    .app-bottomnav { background: var(--surface); }
+    .profile-photo-panel { border-bottom: 1px solid var(--line); }
+  }
+}

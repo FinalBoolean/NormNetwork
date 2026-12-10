@@ -113,6 +113,24 @@ export interface Database {
     status: Generated<string>;
     created_at: Timestamp;
   };
+  // Direct messages (migration 023). One row per pair of profiles, a < b.
+  conversations: {
+    id: Generated<number>;
+    profile_a_id: number;
+    profile_b_id: number;
+    /** Highest message id each side has seen; 0 = none. */
+    profile_a_last_read: Generated<number>;
+    profile_b_last_read: Generated<number>;
+    created_at: Timestamp;
+    last_message_at: Timestamp;
+  };
+  messages: {
+    id: Generated<number>;
+    conversation_id: number;
+    sender_id: number;
+    body: string;
+    created_at: Timestamp;
+  };
   friends: {
     profile_a_id: number;
     profile_b_id: number;

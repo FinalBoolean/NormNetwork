@@ -102,7 +102,7 @@ export default function FriendsPageView({
                             {person.profileOpen ? `${person.class} · ${person.major}` : "Private profile"}
                           </p>
                         </div>
-                        <ConnectionActions person={person} hasProfile={connections.hasProfile} returnTo="/friends" />
+                        <ConnectionActions person={person} hasProfile={connections.hasProfile} returnTo="/friends" showMessage />
                       </article>
                     )) : (
                       <p className="connections-empty">{search.trim() ? "No connections match your search." : section.empty}</p>

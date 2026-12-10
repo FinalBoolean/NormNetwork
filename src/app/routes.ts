@@ -10,6 +10,7 @@ import { usersRouter } from "../features/profile/user-routes.js";
 import { discoverRouter } from "../features/discover/routes.js";
 import { accountRouter } from "../features/account/routes.js";
 import { legalRouter } from "../features/site/legal-routes.js";
+import { messagesRouter } from "../features/messages/routes.js";
 
 /**
  * Mount the routers defined alongside their pages in src/features.
@@ -27,3 +28,4 @@ routes.use("/finder", finderRouter);
 routes.use("/threads", threadsRouter);
 routes.use("/friends", friendsRouter);
 routes.use("/discover", discoverRouter);
+routes.use("/messages", messagesRouter); // direct messages between friends
