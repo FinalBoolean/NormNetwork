@@ -8,6 +8,7 @@ import {
   type SessionUser,
 } from "../../../app/AppShell.js";
 import { MIN_DATING_AGE } from "../../profile/companions/companions.js";
+import { messagesHref } from "../../messages/messages.js";
 import { CandidatePhoto, candidateName, profileHref } from "../FinderCards.js";
 import type { DatingCandidate, DatingFinderData, DatingMatch } from "./dating-finder.js";
 
@@ -168,19 +169,40 @@ function Matches({ matches }: { matches: DatingMatch[] }) {
         {matches.map((match) => (
           <li key={match.userId}>
             <a href={profileHref(match)} className="dating-match-person">
-              <span className="dating-match-photo">
-                <CandidatePhoto candidate={match} />
-              </span>
+              {match.profilePicture ? (
+                <img
+                  className="dating-match-photo"
+                  src={match.profilePicture}
+                  alt=""
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <span className="dating-match-photo dating-match-initials" aria-hidden="true">
+                  {match.username.slice(0, 2).toUpperCase()}
+                </span>
+              )}
               {match.username}
             </a>
-            <DecisionForm
-              person={match}
-              action="pass"
-              className="dating-unmatch"
-              label={`Unmatch with ${match.username}`}
-            >
-              Unmatch
-            </DecisionForm>
+            <div className="dating-match-actions">
+              <a
+                className="finder-btn finder-btn-primary dating-message-btn"
+                href={messagesHref(match.username)}
+                aria-label={`Message ${match.username}`}
+              >
+                Message
+              </a>
+              <DecisionForm
+                person={match}
+                action="pass"
+                className="dating-unmatch"
+                label={`Unmatch with ${match.username}`}
+              >
+                Unmatch
+              </DecisionForm>
+            </div>
           </li>
         ))}
       </ul>
@@ -262,9 +284,14 @@ export default function DatingFinderPage({
                     <h2>It’s a match!</h2>
                     <p>You and {matchedWith} like each other.</p>
                   </div>
-                  <a className="finder-btn finder-btn-secondary" href={profileHref({ username: matchedWith })}>
-                    View profile
-                  </a>
+                  <div className="dating-match-actions">
+                    <a className="finder-btn finder-btn-primary" href={messagesHref(matchedWith)}>
+                      Send a message
+                    </a>
+                    <a className="finder-btn finder-btn-secondary" href={profileHref({ username: matchedWith })}>
+                      View profile
+                    </a>
+                  </div>
                 </div>
               )}
 

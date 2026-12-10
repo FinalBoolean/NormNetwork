@@ -132,7 +132,7 @@
   .dating-match-banner { background: var(--fill-green); }
   .dating-match-banner p { color: var(--on-fill-soft); }
   .dating-matches { background: var(--surface); }
-  .dating-match-photo .finder-card-img.person-avatar-placeholder { color: var(--on-fill-soft); }
+  .dating-match-initials { color: var(--on-fill-soft); }
   .dm-conversations, .dm-friends { background: var(--surface); }
   .dm-unread-badge { background: var(--fill-green); }
   .dm-friend-link:hover .dm-friend-action { background: var(--fill-green); }

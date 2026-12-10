@@ -16,7 +16,7 @@ import {
 import { messagesHref, type MessagesInboxData } from "./messages.js";
 import { context, wantsJson } from "../../app/request.js";
 
-// Direct messages between friends: an inbox and one conversation per pair of students.
+// Direct messages between friends and dating matches: an inbox and one conversation per pair of students.
 // Tables: conversations, messages
 export const messagesRouter = Router();
 
@@ -82,7 +82,7 @@ messagesRouter.use(requireAuth);
 
 /**
  * GET /messages: conversations with the most recent activity first, plus
- * friends the viewer hasn't messaged yet.
+ * friends and dating matches the viewer hasn't messaged yet.
  * Send `Accept: application/json` for the same data as JSON.
  */
 messagesRouter.get("/", async (req, res) => {
@@ -90,7 +90,7 @@ messagesRouter.get("/", async (req, res) => {
   const profileId = await getProfileId(db, userId);
   const messages: MessagesInboxData =
     profileId === null
-      ? { hasProfile: false, conversations: [], friends: [], totalUnread: 0 }
+      ? { hasProfile: false, conversations: [], friends: [], matches: [], totalUnread: 0 }
       : await listConversations(db, profileId);
   if (wantsJson(req)) return res.json(messages);
   res.render("pages/messages", { title: "Messages", messages, notice: noticeFor(req) });
@@ -153,7 +153,7 @@ messagesRouter.get("/:username", async (req, res) => {
   await renderConversation(req, res, 200, profileId, person, { before: beforeParam(req.query.before) });
 });
 
-/** POST /messages/:username with `body`: sends a message to a friend. */
+/** POST /messages/:username with `body`: sends a message to a friend or dating match. */
 messagesRouter.post("/:username", async (req, res) => {
   const { db, userId, profileId } = await requireProfileId(req);
   const person = await personParam(req, profileId);
