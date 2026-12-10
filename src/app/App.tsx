@@ -8,12 +8,14 @@ import type {
 } from "../features/profile/companions/companions.js";
 import type { StudyFinderData } from "../features/finder/study/study-finder.js";
 import type { GamingFinderData } from "../features/finder/gaming/gaming-finder.js";
+import type { DatingFinderData } from "../features/finder/dating/dating-finder.js";
 import type { FinderData } from "../features/finder/friends/finder.js";
 import type { ConnectionsData, DiscoveryData, Relationship } from "../features/discover/discovery.js";
 import JoinAuthPage from "../features/auth/JoinAuthPage.js";
 import FriendFinderPage from "../features/finder/friends/FriendFinder.js";
 import StudyFinderPage from "../features/finder/study/StudyFinder.js";
 import GamingFinderPage from "../features/finder/gaming/GamingFinder.js";
+import DatingFinderPage from "../features/finder/dating/DatingFinder.js";
 import ProfilePageView from "../features/profile/ProfilePage.js";
 import UserPage from "../features/profile/UserPage.js";
 import ThreadsPageView, { ThreadFormPage, ThreadPage } from "../features/threads/ThreadsPage.js";
@@ -54,6 +56,7 @@ export interface PageProps {
   finder?: FinderData;
   studyFinder?: StudyFinderData;
   gamingFinder?: GamingFinderData;
+  datingFinder?: DatingFinderData;
   threads?: ThreadListData;
   thread?: ThreadDetailData;
   threadForm?: { mode: "new" | "edit"; threadId?: number; hasProfile: boolean };
@@ -115,6 +118,10 @@ export default function App(props: PageProps) {
 
   if (page === "gaming_finder") {
     return <GamingFinderPage {...props} />;
+  }
+
+  if (page === "dating_finder") {
+    return <DatingFinderPage {...props} />;
   }
 
   if (page === "profile") {

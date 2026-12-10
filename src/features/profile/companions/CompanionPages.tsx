@@ -655,6 +655,7 @@ export function DatingPreferencesPage(props: PageProps) {
   return (
     <CompanionLayout
       props={props}
+      mode="dating"
       eyebrow="DATING PREFERENCES"
       heading={row ? "Edit your dating preferences" : "Set up dating"}
       intro={`Dating is opt-in and only open to students ${MIN_DATING_AGE} and older. Nothing here changes how you show up for friends, study, or gaming.`}

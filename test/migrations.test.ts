@@ -4,7 +4,7 @@ import test from "node:test";
 import { NO_MIGRATIONS } from "kysely/migration";
 import { createMigrator } from "../db/migrator.js";
 import { createTestDatabase } from "./helpers/db.js";
-const MIGRATION_COUNT = 21;
+const MIGRATION_COUNT = 22;
 test("migrations apply, enforce relationships, roll back, and reapply", async () => {
   const db = createTestDatabase();
   const migrator = createMigrator(db);
@@ -267,13 +267,43 @@ test("migrations apply, enforce relationships, roll back, and reapply", async ()
         .execute(),
       { code: "23514" },
     );
+    // Dating likes (migration 022): both students need dating preferences
+    await assert.rejects(
+      db
+        .insertInto("dating_likes")
+        .values({ from_user_id: user.id, to_user_id: otherUser.id, liked: true })
+        .execute(),
+      { code: "23503" },
+    );
+    await db
+      .insertInto("dating_preferences")
+      .values({ ...dating, user_id: otherUser.id })
+      .execute();
+    await db
+      .insertInto("dating_likes")
+      .values({ from_user_id: user.id, to_user_id: otherUser.id, liked: true })
+      .execute();
+    await assert.rejects(
+      db
+        .insertInto("dating_likes")
+        .values({ from_user_id: user.id, to_user_id: otherUser.id, liked: false })
+        .execute(),
+      { code: "23505" },
+    );
+    await assert.rejects(
+      db
+        .insertInto("dating_likes")
+        .values({ from_user_id: user.id, to_user_id: user.id, liked: true })
+        .execute(),
+      { code: "23514" },
+    );
     await db.deleteFrom("users").where("id", "=", user.id).execute();
     for (const table of [
       "friend_finder",
       "study_finder",
       "gaming_finder",
       "companion_types",
-      "dating_preferences",
+      "dating_likes",
       "threads",
       "threads_reply",
       "thread_likes",

@@ -52,6 +52,7 @@ interface DemoStudent {
     voice_chat?: string;
     availability?: string;
   };
+  dating?: { interested_in: string; age_min: number; age_max: number; looking_for: string };
 }
 
 export const DEMO_STUDENTS: DemoStudent[] = [
@@ -81,6 +82,7 @@ export const DEMO_STUDENTS: DemoStudent[] = [
       voice_chat: "Mic on",
       availability: "Weekends",
     },
+    dating: { interested_in: "Women", age_min: 18, age_max: 24, looking_for: "Still figuring it out" },
   },
   {
     username: "maya_patel",
@@ -99,6 +101,7 @@ export const DEMO_STUDENTS: DemoStudent[] = [
       availability: "Tue & Thu, 4–6 PM",
       meeting_place: "Atkins Library, 3rd floor",
     },
+    dating: { interested_in: "Men", age_min: 19, age_max: 24, looking_for: "Long-term relationship" },
   },
   {
     username: "aisha_rahman",
@@ -117,6 +120,7 @@ export const DEMO_STUDENTS: DemoStudent[] = [
       availability: "Tue & Thu afternoons",
       meeting_place: "Atkins Library",
     },
+    dating: { interested_in: "Everyone", age_min: 18, age_max: 23, looking_for: "Still figuring it out" },
   },
   {
     username: "jordan_ellis",
@@ -218,6 +222,7 @@ export const DEMO_STUDENTS: DemoStudent[] = [
       additional_info: "Keeping up with the readings and quizzing before exams.",
       availability: "Weekday mornings",
     },
+    dating: { interested_in: "Men", age_min: 18, age_max: 22, looking_for: "Something casual" },
   },
   {
     username: "devon_w",
@@ -254,6 +259,9 @@ const REQUESTS: [string, string][] = [
   [DEMO_USERNAME, "aisha_rahman"], // shows a sent request
   ["devon_w", DEMO_USERNAME],
 ];
+
+/** Dating likes: [from, to]. Liking maya back on the Dating finder makes a match. */
+const DATING_LIKES: [string, string][] = [["maya_patel", DEMO_USERNAME]];
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -393,6 +401,7 @@ export async function seedDemo(
 
   await db.transaction().execute(async (trx) => {
     const profileIds = new Map<string, number>();
+    const userIds = new Map<string, number>();
     for (const [index, student] of DEMO_STUDENTS.entries()) {
       const user = await trx
         .insertInto("users")
@@ -422,6 +431,7 @@ export async function seedDemo(
         .returning("id")
         .executeTakeFirstOrThrow();
       profileIds.set(student.username, profile.id);
+      userIds.set(student.username, user.id);
       if (photo)
         await trx.insertInto("profile_photos").values({ profile_id: profile.id, image: photo }).execute();
 
@@ -459,6 +469,13 @@ export async function seedDemo(
           })
           .execute();
       }
+      if (student.dating) {
+        types.push("dating");
+        await trx
+          .insertInto("dating_preferences")
+          .values({ user_id: user.id, ...student.dating })
+          .execute();
+      }
       if (types.length)
         await trx
           .insertInto("companion_types")
@@ -483,6 +500,16 @@ export async function seedDemo(
         .insertInto("friend_request")
         .values({ sender_id: id(sender), receiver_id: id(receiver), created_at: at(3 * HOUR) })
         .execute();
+
+    for (const [from, to] of DATING_LIKES) {
+      const fromId = userIds.get(from);
+      const toId = userIds.get(to);
+      if (!fromId || !toId) throw new Error(`Demo data names an unknown student: ${from} or ${to}`);
+      await trx
+        .insertInto("dating_likes")
+        .values({ from_user_id: fromId, to_user_id: toId, liked: true, created_at: at(2 * HOUR) })
+        .execute();
+    }
 
     for (const thread of THREADS) {
       const created = at(thread.ago);

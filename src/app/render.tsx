@@ -36,6 +36,7 @@ export function reactPages(clientScript?: string): RequestHandler {
         finder: data.finder,
         studyFinder: data.studyFinder,
         gamingFinder: data.gamingFinder,
+        datingFinder: data.datingFinder,
         threads: data.threads,
         thread: data.thread,
         threadForm: data.threadForm,

@@ -6,7 +6,7 @@ export type SessionUser = {
   email: string;
 };
 
-export type FinderMode = "discover" | "friends" | "study" | "gaming";
+export type FinderMode = "discover" | "friends" | "study" | "gaming" | "dating";
 
 /** Tells a student nobody can find them on this page, and how to change that. */
 export function HiddenProfileNotice({
@@ -207,6 +207,13 @@ const SIDEBAR_LINKS = [
     icon: "/assets/finder/sidebar-gaming.svg",
     activeIcon: "/assets/gaming/sidebar-gaming-active.svg",
   },
+  {
+    key: "dating",
+    href: "/finder/dating",
+    label: "Dating",
+    icon: "/assets/finder/sidebar-dating.svg",
+    activeIcon: "/assets/finder/sidebar-dating-active.svg",
+  },
 ] as const;
 
 export function FinderSidebar({ mode }: { mode?: FinderMode }) {
@@ -276,6 +283,7 @@ export function ModeTabs({ mode }: { mode: FinderMode }) {
     { key: "friends", href: "/finder/friends", label: "Friends", icon: "/assets/study/sidebar-friends.svg" },
     { key: "study", href: "/finder/study", label: "Study", icon: "/assets/finder/sidebar-study.svg" },
     { key: "gaming", href: "/finder/gaming", label: "Gaming", icon: "/assets/finder/sidebar-gaming.svg" },
+    { key: "dating", href: "/finder/dating", label: "Dating", icon: "/assets/finder/sidebar-dating.svg" },
   ] as const;
 
   return (

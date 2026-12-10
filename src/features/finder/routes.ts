@@ -23,9 +23,11 @@ import { GAME_NAME_MAX, INTEREST_MAX, PLATFORMS } from "../profile/companions/co
 import { context, wantsJson } from "../../app/request.js";
 import { findCandidates } from "./friends/queries.js";
 import { FRIEND_SEARCH_MAX, type FinderData } from "./friends/finder.js";
+import { datingFinderData, decide } from "./dating/queries.js";
+import { MIN_DATING_AGE } from "../profile/companions/companions.js";
 
-// Finders: match students by interests, courses, and games.
-// Tables: friend_finder, study_finder, gaming_finder
+// Finders: match students by interests, courses, games, and dating preferences.
+// Tables: friend_finder, study_finder, gaming_finder, dating_preferences, dating_likes
 export const finderRouter = Router();
 
 finderRouter.get("/", (req, res) => res.redirect("/finder/friends"));
@@ -257,3 +259,61 @@ finderRouter.get("/gaming", requireAuth, async (req, res) => {
 
 /** A gaming partner's uploaded photo. 404 unless they can be found on the finder. */
 photoRoute("gaming", gamingPartnerPhoto);
+
+// ---------- Dating ----------
+
+const TOO_YOUNG = `Dating is only open to students ${MIN_DATING_AGE} and older.`;
+
+/** A user ID from the path, or null when it can't be one. */
+function userIdParam(req: Request) {
+  const id = String(req.params.userId);
+  return /^\d{1,10}$/.test(id) && Number(id) >= 1 && Number(id) <= MAX_ID
+    ? Number(id)
+    : null;
+}
+
+/**
+ * GET /finder/dating: one student at a time who fits the viewer's dating
+ * preferences and whose preferences the viewer fits, plus the viewer's matches.
+ *   ?matched= user ID of a student just matched with, for the match banner
+ * Send `Accept: application/json` for the same data as JSON.
+ */
+finderRouter.get("/dating", requireAuth, async (req, res) => {
+  const { db, userId } = context(req);
+  noCache(res);
+  const matched = Number(queryText(req, "matched"));
+  const datingFinder = await datingFinderData(
+    db,
+    userId,
+    Number.isSafeInteger(matched) ? matched : undefined,
+  );
+  if (datingFinder.status === "too_young") res.status(403);
+  if (wantsJson(req))
+    return datingFinder.status === "too_young"
+      ? res.json({ error: TOO_YOUNG })
+      : res.json(datingFinder);
+  res.render("pages/dating_finder", { title: "Dating", datingFinder });
+});
+
+/**
+ * POST /finder/dating/:userId/like and /pass: saves a like or pass.
+ * Passing on a match unmatches. HTML forms come back to /finder/dating,
+ * with ?matched= when a like makes a match. JSON gets { matched }.
+ */
+function decisionRoute(action: "like" | "pass") {
+  finderRouter.post(`/dating/:userId/${action}`, requireAuth, async (req, res) => {
+    const { db, userId } = context(req);
+    const targetId = userIdParam(req);
+    if (targetId === null) throw new HttpError(404, "Student not found");
+    const result = await decide(db, userId, targetId, action === "like");
+    if (result.status !== "ready") {
+      if (result.status === "too_young") throw new HttpError(403, TOO_YOUNG);
+      if (result.status === "not_found") throw new HttpError(404, "Student not found");
+      throw new HttpError(409, "Set up your dating preferences first.");
+    }
+    if (wantsJson(req)) return res.json({ matched: result.matched });
+    res.redirect(303, result.matched ? `/finder/dating?matched=${targetId}` : "/finder/dating");
+  });
+}
+decisionRoute("like");
+decisionRoute("pass");
