@@ -41,6 +41,8 @@ export interface SessionUser {
   id: number;
   username: string;
   email: string;
+  /** Color theme from the profile page; missing means "system". */
+  theme?: "system" | "light" | "dark";
 }
 
 export interface PageProps {

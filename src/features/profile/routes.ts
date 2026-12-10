@@ -3,6 +3,7 @@ import { requireAuth } from "../../../middleware/auth.js";
 import { HttpError } from "../../../middleware/errors.js";
 import { context, wantsJson } from "../../app/request.js";
 import { validateProfile } from "./validation.js";
+import { isTheme } from "./theme.js";
 import type { Profile, ProfileInput } from "./profile.js";
 import { MIN_DATING_AGE } from "./companions/companions.js";
 import { clearDating, companionData } from "./companions/queries.js";
@@ -48,6 +49,7 @@ const NOTICES: Record<string, Record<string, string>> = {
     dating: "Dating preferences saved.",
     paused: "Profile paused. Nobody else can find you until you resume it.",
     resumed: "Welcome back. Your profile is visible again.",
+    theme: "Theme saved.",
   },
   deleted: {
     "1": "Your profile was deleted. Your account is still here if you want to start fresh.",
@@ -271,6 +273,17 @@ async function setPaused(req: Request, res: Response, paused: boolean) {
   if (wantsJson(req)) return res.json({ paused: profile.paused });
   res.redirect(303, `/profile?saved=${paused ? "paused" : "resumed"}`);
 }
+// Color theme: system (follow the device), light, or dark. Saved on the account,
+// so it works before a profile exists and on every device.
+profilesRouter.post("/theme", async (req, res) => {
+  const { db, userId } = context(req);
+  const theme = submitted(req.body?.theme);
+  if (!isTheme(theme)) throw new HttpError(400, "Choose Match my device, Light, or Dark.");
+  await db.updateTable("users").set({ theme }).where("id", "=", userId).execute();
+  if (wantsJson(req)) return res.json({ theme });
+  res.redirect(303, "/profile?saved=theme");
+});
+
 profilesRouter.post("/pause", (req, res) => setPaused(req, res, true));
 profilesRouter.post("/resume", (req, res) => setPaused(req, res, false));
 

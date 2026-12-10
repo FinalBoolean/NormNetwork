@@ -3,6 +3,7 @@ import { renderToString, renderToStaticMarkup } from "react-dom/server";
 import type { RequestHandler } from "express";
 
 import App from "./App.js";
+import { colorSchemeFor, isTheme } from "../features/profile/theme.js";
 
 import type { PageProps } from "./App.js";
 
@@ -60,14 +61,15 @@ export function reactPages(clientScript?: string): RequestHandler {
 
       const markup = renderToString(<App {...props} />);
 
+      const theme = isTheme(props.currentUser?.theme) ? props.currentUser.theme : "system";
       const head = renderToStaticMarkup(
         <head>
           <meta charSet="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{`${props.title} - Norm's Network`}</title>
-          <meta name="color-scheme" content="light dark" />
+          <meta name="color-scheme" content={colorSchemeFor(theme)} />
           <link rel="stylesheet" href="/css/styles.css" />
-          {/* Dark mode, following the device setting; must load after styles.css. */}
+          {/* Dark mode: follows the device, or the theme chosen on /profile. Must load after styles.css. */}
           <link rel="stylesheet" href="/css/dark.css" />
         </head>,
       );
@@ -79,7 +81,7 @@ export function reactPages(clientScript?: string): RequestHandler {
       res
         .type("html")
         .send(
-          `<!doctype html><html lang="en">${head}<body>${devScripts}<div id="root">${markup}</div><script id="page-data" type="application/json">${json}</script>${clientScript ? `<script type="module" src="${clientScript}"></script>` : ""}</body></html>`,
+          `<!doctype html><html lang="en" data-theme="${theme}">${head}<body>${devScripts}<div id="root">${markup}</div><script id="page-data" type="application/json">${json}</script>${clientScript ? `<script type="module" src="${clientScript}"></script>` : ""}</body></html>`,
         );
     };
 
