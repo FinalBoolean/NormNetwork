@@ -110,6 +110,11 @@ function Privacy({ email }: { email?: string | null }) {
             threads, replies, and likes.
           </li>
           <li>
+            <strong>Private messages:</strong> messages you send to friends. Each one
+            is encrypted with AES-256-GCM before it’s saved, and the key is kept
+            outside the database, so the database holds only scrambled bytes.
+          </li>
+          <li>
             <strong>Log-in sessions:</strong> one cookie, <code>nn_session</code>,
             holds a random token that keeps you signed in for 7 days. We store only a
             hash of it.
@@ -131,6 +136,11 @@ function Privacy({ email }: { email?: string | null }) {
             can also hide your age, gender, or bio, or pause your profile.
           </li>
           <li>Dating preferences are only visible to you.</li>
+          <li>
+            Private messages are shown only to you and the friend in the
+            conversation. The server decrypts them to show them to you, so this
+            isn’t end-to-end encryption.
+          </li>
           <li>
             Threads and replies can be read by every signed-in student and show your
             username, whatever your profile setting is.
@@ -156,7 +166,7 @@ function Privacy({ email }: { email?: string | null }) {
         <p>
           You can delete your profile from your profile page, or your whole account
           from <a href="/account">account settings</a>. Deletion is immediate and
-          removes your profile, photo, connections, threads, and replies. Database
+          removes your profile, photo, connections, messages, threads, and replies. Database
           backups kept by our host may hold a copy until they expire.
         </p>
       </Section>

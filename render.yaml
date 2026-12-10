@@ -36,6 +36,11 @@ services:
       # for a value when the Blueprint is first applied.
       - key: CONTACT_EMAIL
         sync: false
+      # Encrypts private messages (src/features/messages/encryption.ts). Render
+      # generates a random base64 256-bit value once; never change it, or older
+      # messages can't be decrypted.
+      - key: MESSAGE_ENCRYPTION_KEY
+        generateValue: true
       - key: DATABASE_URL
         fromDatabase:
           name: normnetwork-db

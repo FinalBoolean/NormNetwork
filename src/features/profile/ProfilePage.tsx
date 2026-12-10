@@ -114,8 +114,8 @@ function ManageProfile({
         <form method="post" action="/profile/delete" noValidate>
           <p>
             This permanently deletes your profile, photo, study and gaming
-            partner profiles, dating preferences, friends, friend requests, and
-            threads. Your account stays, so you can log in and make a new
+            partner profiles, dating preferences, friends, friend requests,
+            messages, and threads. Your account stays, so you can log in and make a new
             profile. This can’t be undone. To delete your account as well, go to{" "}
             <a href="/account">account settings</a>.
           </p>

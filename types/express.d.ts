@@ -10,6 +10,8 @@ declare global {
     interface Locals {
       db?: Kysely<Database>;
       rateLimiter?: RateLimiter;
+      /** Key for private messages, loaded on first use (null: messages are off). */
+      messageKey?: Buffer | null;
       currentUser?: SessionUser | null;
       currentPath?: string;
     }

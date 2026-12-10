@@ -53,6 +53,15 @@ export default function UserPage({
                     hasProfile={relationship.hasProfile}
                     returnTo={`/users/${encodeURIComponent(person.username)}`}
                   />
+                  {relationship.connection === "friends" && (
+                    <a
+                      className="finder-btn finder-btn-primary friend-message-btn"
+                      href={`/messages/${encodeURIComponent(person.username)}`}
+                    >
+                      <img src="/assets/friends/message.svg" alt="" width={18} height={18} aria-hidden="true" />
+                      Message
+                    </a>
+                  )}
                 </div>
               )}
               {person.bio !== undefined && (

@@ -10,6 +10,17 @@ export interface Database {
     created_at: Timestamp;
     expires_at: ColumnType<Date, Date | string, Date | string>;
   };
+  // Private messages (migration 023). Only the encrypted form is stored;
+  // see src/features/messages/encryption.ts.
+  messages: {
+    id: Generated<number>;
+    sender_id: number;
+    receiver_id: number;
+    iv: Buffer;
+    auth_tag: Buffer;
+    ciphertext: Buffer;
+    created_at: Timestamp;
+  };
   users: {
     id: Generated<number>;
     username: string;

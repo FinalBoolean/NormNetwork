@@ -21,6 +21,8 @@ import UserPage from "../features/profile/UserPage.js";
 import ThreadsPageView, { ThreadFormPage, ThreadPage } from "../features/threads/ThreadsPage.js";
 import type { ThreadDetailData, ThreadListData } from "../features/threads/threads.js";
 import FriendsPageView from "../features/friends/FriendsPage.js";
+import MessagesPage from "../features/messages/MessagesPage.js";
+import type { ConversationData } from "../features/messages/messages.js";
 import DiscoverPage from "../features/discover/DiscoverPage.js";
 import HomePage from "../features/site/HomePage.js";
 import ErrorPage from "../features/site/ErrorPage.js";
@@ -43,6 +45,8 @@ export interface SessionUser {
 export interface PageProps {
   discovery?: DiscoveryData;
   connections?: ConnectionsData;
+  /** A private conversation with one friend. */
+  conversation?: ConversationData;
   profile?: Profile | null;
   person?: PublicProfile;
   /** Connect control on another student's profile page. */
@@ -166,6 +170,10 @@ export default function App(props: PageProps) {
 
   if (page === "friends") {
     return <FriendsPageView {...props} />;
+  }
+
+  if (page === "messages") {
+    return <MessagesPage {...props} />;
   }
 
   if (page === "account") {

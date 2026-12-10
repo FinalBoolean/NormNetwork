@@ -6,6 +6,7 @@ import { companionsRouter } from "../features/profile/companions/routes.js";
 import { finderRouter } from "../features/finder/routes.js";
 import { threadsRouter } from "../features/threads/routes.js";
 import { friendsRouter } from "../features/friends/routes.js";
+import { messagesRouter } from "../features/messages/routes.js";
 import { usersRouter } from "../features/profile/user-routes.js";
 import { discoverRouter } from "../features/discover/routes.js";
 import { accountRouter } from "../features/account/routes.js";
@@ -26,4 +27,5 @@ routes.use("/users", usersRouter);
 routes.use("/finder", finderRouter);
 routes.use("/threads", threadsRouter);
 routes.use("/friends", friendsRouter);
+routes.use("/messages", messagesRouter); // private messages between friends
 routes.use("/discover", discoverRouter);

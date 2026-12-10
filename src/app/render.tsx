@@ -27,6 +27,7 @@ export function reactPages(clientScript?: string): RequestHandler {
         relationship: data.relationship,
         discovery: data.discovery,
         connections: data.connections,
+        conversation: data.conversation,
         editingProfile: data.editingProfile,
         companionTypes: data.companionTypes,
         friendProfile: data.friendProfile,
@@ -63,6 +64,7 @@ export function reactPages(clientScript?: string): RequestHandler {
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{`${props.title} - Norm's Network`}</title>
           <link rel="stylesheet" href="/css/styles.css" />
+          <link rel="stylesheet" href="/css/messages.css" />
         </head>,
       );
 

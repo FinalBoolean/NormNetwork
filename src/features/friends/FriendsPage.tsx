@@ -102,7 +102,20 @@ export default function FriendsPageView({
                             {person.profileOpen ? `${person.class} · ${person.major}` : "Private profile"}
                           </p>
                         </div>
-                        <ConnectionActions person={person} hasProfile={connections.hasProfile} returnTo="/friends" />
+                        {person.connection === "friends" ? (
+                          <div className="friend-actions">
+                            <a
+                              className="finder-btn finder-btn-primary friend-message-btn"
+                              href={`/messages/${encodeURIComponent(person.username)}`}
+                              aria-label={`Message ${person.username}`}
+                            >
+                              <img src="/assets/friends/message.svg" alt="" width={18} height={18} aria-hidden="true" />
+                              Message
+                            </a>
+                          </div>
+                        ) : (
+                          <ConnectionActions person={person} hasProfile={connections.hasProfile} returnTo="/friends" />
+                        )}
                       </article>
                     )) : (
                       <p className="connections-empty">{search.trim() ? "No connections match your search." : section.empty}</p>

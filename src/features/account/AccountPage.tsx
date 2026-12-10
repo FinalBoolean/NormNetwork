@@ -181,7 +181,7 @@ export default function AccountPage(props: PageProps) {
                 <p>
                   This permanently deletes your account and everything in it: your
                   profile, photo, partner profiles, friends, friend requests,
-                  threads, and replies. You won't be able to log in again with this
+                  messages, threads, and replies. You won't be able to log in again with this
                   account. This can’t be undone.
                 </p>
                 <div className={`field${errors.confirm ? " has-error" : ""}`}>
