@@ -3313,3 +3313,16 @@ a.app-signed-name:hover { text-decoration: underline; }
   .dm-send { padding: 0 16px; }
   .dm-friend-action { padding: 6px 10px; font-size: 12px; }
 }
+
+/* ---------- Theme setting (/profile) ---------- */
+.profile-theme-form { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.profile-theme-form .choice-field { width: 100%; }
+.profile-theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.profile-theme .choice { border-radius: 14px; padding: 14px 16px; }
+.profile-theme .choice input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--join-green); cursor: inherit; }
+.profile-theme .choice-text { display: flex; flex-direction: column; gap: 2px; }
+.profile-theme .choice-label { font-weight: 600; }
+.profile-theme .choice-description { color: var(--join-muted); font-size: 13px; }
+@media (max-width: 700px) {
+  .profile-theme-grid { grid-template-columns: 1fr; }
+}

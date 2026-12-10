@@ -52,6 +52,7 @@ export async function findSessionUser(
       "users.id",
       "users.username",
       "users.email",
+      "users.theme",
       "sessions.expires_at",
     ])
     .where("sessions.token_hash", "=", tokenHash)
@@ -64,7 +65,7 @@ export async function findSessionUser(
       .execute();
     return null;
   }
-  return { id: row.id, username: row.username, email: row.email };
+  return { id: row.id, username: row.username, email: row.email, theme: row.theme };
 }
 
 export async function deleteSession(

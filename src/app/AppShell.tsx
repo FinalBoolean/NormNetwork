@@ -4,6 +4,8 @@ export type SessionUser = {
   id: number;
   username: string;
   email: string;
+  /** Color theme from the profile page; missing means "system". */
+  theme?: "system" | "light" | "dark";
 };
 
 export type FinderMode = "discover" | "friends" | "study" | "gaming" | "dating";

@@ -16,6 +16,8 @@ export interface Database {
     password_hash: string;
     email: string;
     created_at: Timestamp;
+    // Color theme (migration 024): THEMES in src/features/profile/theme.ts
+    theme: Generated<"system" | "light" | "dark">;
   };
   profiles: {
     id: Generated<number>;

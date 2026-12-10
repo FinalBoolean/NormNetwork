@@ -1,12 +1,19 @@
-/* Dark mode. Follows the device's light/dark setting (prefers-color-scheme).
-   Loaded after styles.css: the variables re-theme most of the site, and the
-   overrides below cover rules in styles.css that set light colors directly.
-   When you add a rule with a light color to styles.css, add its dark twin here. */
+/* Dark mode. Loaded after styles.css.
+   <html data-theme> comes from the Theme setting on /profile (migration 024):
+     system - follow the device (prefers-color-scheme); the default
+     light  - always light
+     dark   - always dark
+   The variables re-theme most of the site; the overrides cover rules in
+   styles.css that set light colors directly. They are wrapped in :where() so
+   they add no specificity: hover and active states in styles.css still win.
+   When you add a rule with a light color to styles.css, add its dark twin in
+   both blocks below. */
 
-:root { color-scheme: light dark; }
+html[data-theme="light"] { color-scheme: light; }
 
+/* Device is set to dark, and the student hasn't picked Light */
 @media (prefers-color-scheme: dark) {
-  :root {
+  html:not([data-theme="light"]) {
     --ink: #e3ebe6;
     --muted: #9fb0a6;
     --line: #2c3933;
@@ -31,121 +38,265 @@
     --fill-green-deep: #145a40;
     /* Soft text on deep green panels */
     --on-fill-soft: #cfe6d9;
+    color-scheme: dark;
   }
 
   /* Icons are drawn in dark green; lighten them so they show on dark surfaces.
      :where() keeps this at zero specificity, so icon filters in styles.css win. */
-  :where(img[src^="/assets/"][src$=".svg"]:not([src*="white"]):not([src*="brand"])) {
+  :where(html:not([data-theme="light"]) img[src^="/assets/"][src$=".svg"]:not([src*="white"]):not([src*="brand"])) {
     filter: brightness(2.1) saturate(0.85);
   }
 
-  .site-header { background: var(--fill-green); }
-  .btn { background: var(--fill-green); }
-  .btn:hover { background: var(--fill-green-deep); }
-  .badge { color: #e0cc94; }
-  .field.has-error input { border-color: #e5675d; }
-  .alert-error { background: #3b1f1d; color: #f4a9a3; border: 1px solid #7a3530; }
-  .alert-info { border: 1px solid #4a4230; }
-  .join-brand { color: var(--join-green); }
-  .join-brand-emblem { background: var(--fill-green); }
-  .join-btn-primary { background: var(--fill-green); }
-  .join-invite-lede { color: var(--on-fill-soft); }
-  .join-feature-body { color: var(--on-fill-soft); }
-  .join-assurance { color: var(--on-fill-soft); }
-  .join-progress-active { background: var(--fill-green); }
-  .join-input-wrap input { background: var(--surface); }
-  .join-field.has-error .join-input-wrap input { border-color: #e5675d; }
-  .app-brand { color: var(--join-green); }
-  .app-brand-emblem { background: var(--fill-green); }
-  .app-topnav { background: var(--surface); }
-  .app-avatar { background: #302b1d; }
-  .finder-sidebar-link.is-active { background: var(--fill-green); }
-  .finder-chip.is-active { background: var(--fill-green); }
-  .finder-card { background: var(--surface); }
-  .finder-card-initials { color: var(--on-fill-soft); }
-  .finder-photo-progress span.is-on { background: var(--surface); }
-  .finder-hangout { background: #302b1d; }
-  .finder-btn-primary { background: var(--fill-green); }
-  .match-card { background: var(--surface); }
-  .match-stat-icon { background: var(--surface); }
-  .finder-search input { background: var(--surface); }
-  .match-initials { color: var(--on-fill-soft); }
-  .match-empty { background: var(--surface); }
-  .profile-card { background: var(--surface); }
-  .profile-hangouts li { background: #302b1d; }
-  .threads-sidebar .finder-sidebar-link.is-active, .friends-sidebar .finder-sidebar-link.is-active { background: var(--fill-green); }
-  .thread-card { background: var(--surface); }
-  .thread-create { background: var(--surface); }
-  .friends-search { background: var(--surface); }
-  .friend-row { background: var(--surface); }
-  .home-lede { color: var(--on-fill-soft); }
-  .home-card { background: var(--surface); }
-  .home-card-icon-dark { background: var(--fill-green); }
-  .error-card { background: var(--surface); }
-  .profile-form .has-error select { border-color: #e5675d; }
-  .profile-page .profile-card { border: 1px solid var(--line); }
-  .profile-saved-notice { background: #1b3a2b; color: #8fd6b5; }
-  .profile-photo-panel { background: var(--raised); border-right: 1px solid var(--line); }
-  .profile-photo-preview { background: #1f2a24; }
-  .profile-photo-empty { background: radial-gradient(circle at 30% 20%, #2c2a1f, #1d2d24); }
-  .profile-photo-empty > span { color: #9fd8bd; }
-  .profile-photo-empty p { color: #a3b6aa; }
-  .profile-preview-label { background: rgb(20 28 24 / 88%); color: #9fd8bd; }
-  .profile-photo-picker { border: 1px dashed #4d6156; background: var(--surface); }
-  .profile-photo-picker label { color: #9fd8bd; }
-  .profile-photo-picker:hover { background: var(--raised); }
-  .profile-photo-cancel { color: #a3b6aa; }
-  .profile-photo-filename { color: #9fd8bd; }
-  .profile-page .profile-details div { border: 1px solid var(--line); background: var(--raised); }
-  .choice { border: 1px solid var(--line); background: var(--raised); }
-  .choice:hover { border-color: #4d6156; }
-  .choice.is-disabled:hover { border-color: var(--line); }
-  .choice-field.has-error .choice { border-color: #7a3530; }
-  .companion-privacy { background: #302b1d; }
-  .companion-remove { border-top: 1px solid var(--line); }
-  .companion-remove-btn { border: 1px solid #7a3530; background: var(--surface); color: #f4a9a3; }
-  .companion-remove-btn:hover { background: #3b1f1d; }
-  .profile-manage-row { border: 1px solid var(--line); background: var(--raised); }
-  .profile-delete { border-top: 1px solid var(--line); }
-  .profile-delete summary { color: #f4a9a3; }
-  .companion-overview { border: 1px solid var(--line); background: var(--surface); }
-  .companion-card { border: 1px solid var(--line); background: var(--raised); }
-  .companion-status.is-active { background: #1b3a2b; color: #8fd6b5; }
-  .companion-status.is-setup { background: #302b1d; color: #e0cc94; }
-  .companion-status.is-paused { background: #272f2b; color: #b3bcb6; }
-  .discovery-search input { background: var(--surface); }
-  .discovery-search input:hover { border-color: #43544b; }
-  .discovery-card { background: var(--surface); }
-  .discovery-card:hover { border-color: #43544b; }
-  .discovery-avatar { box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--join-line); }
-  .discovery-card-actions { border-top: 1px solid var(--line); }
-  .discovery-empty { background: var(--surface); }
-  .connections-empty { background: var(--surface); }
-  .thread-like { background: var(--surface); }
-  .thread-confirm summary { color: #f4a9a3; }
-  .thread-confirm[open] form { border: 1px solid #7a3530; background: #3b1f1d; }
-  .thread-confirm p { color: #f4a9a3; }
-  .thread-reply-form textarea, .thread-form input, .thread-form select, .thread-form textarea { background: var(--surface); }
-  .thread-form .has-error input, .thread-form .has-error select, .thread-form .has-error textarea, .thread-reply-form textarea[aria-invalid="true"] { border-color: #e5675d; }
-  .legal-card { background: var(--surface); }
-  .join-demo { background: var(--raised); }
-  .dating-match-banner { background: var(--fill-green); }
-  .dating-match-banner p { color: var(--on-fill-soft); }
-  .dating-matches { background: var(--surface); }
-  .dating-match-initials { color: var(--on-fill-soft); }
-  .dm-conversations, .dm-friends { background: var(--surface); }
-  .dm-unread-badge { background: var(--fill-green); }
-  .dm-friend-link:hover .dm-friend-action { background: var(--fill-green); }
-  .dm-thread { background: var(--surface); }
-  .dm-message-mine .dm-message-body { background: var(--fill-green); }
-  .dm-compose { background: var(--surface); }
-  .dm-compose-fields textarea[aria-invalid="true"] { border-color: #e5675d; }
-
+  :where(html:not([data-theme="light"])) .site-header { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .btn { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .btn:hover { background: var(--fill-green-deep); }
+  :where(html:not([data-theme="light"])) .badge { color: #e0cc94; }
+  :where(html:not([data-theme="light"])) .field.has-error input { border-color: #e5675d; }
+  :where(html:not([data-theme="light"])) .alert-error { background: #3b1f1d; color: #f4a9a3; border: 1px solid #7a3530; }
+  :where(html:not([data-theme="light"])) .alert-info { border: 1px solid #4a4230; }
+  :where(html:not([data-theme="light"])) .join-brand { color: var(--join-green); }
+  :where(html:not([data-theme="light"])) .join-brand-emblem { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .join-btn-primary { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .join-invite-lede { color: var(--on-fill-soft); }
+  :where(html:not([data-theme="light"])) .join-feature-body { color: var(--on-fill-soft); }
+  :where(html:not([data-theme="light"])) .join-assurance { color: var(--on-fill-soft); }
+  :where(html:not([data-theme="light"])) .join-progress-active { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .join-input-wrap input { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .join-field.has-error .join-input-wrap input { border-color: #e5675d; }
+  :where(html:not([data-theme="light"])) .app-brand { color: var(--join-green); }
+  :where(html:not([data-theme="light"])) .app-brand-emblem { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .app-topnav { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .app-avatar { background: #302b1d; }
+  :where(html:not([data-theme="light"])) .finder-sidebar-link.is-active { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .finder-chip.is-active { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .finder-card { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .finder-card-initials { color: var(--on-fill-soft); }
+  :where(html:not([data-theme="light"])) .finder-photo-progress span.is-on { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .finder-hangout { background: #302b1d; }
+  :where(html:not([data-theme="light"])) .finder-btn-primary { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .match-card { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .match-stat-icon { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .finder-search input { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .match-initials { color: var(--on-fill-soft); }
+  :where(html:not([data-theme="light"])) .match-empty { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .profile-card { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .profile-hangouts li { background: #302b1d; }
+  :where(html:not([data-theme="light"])) .threads-sidebar .finder-sidebar-link.is-active, :where(html:not([data-theme="light"])) .friends-sidebar .finder-sidebar-link.is-active { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .thread-card { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .thread-create { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .friends-search { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .friend-row { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .home-lede { color: var(--on-fill-soft); }
+  :where(html:not([data-theme="light"])) .home-card { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .home-card-icon-dark { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .error-card { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .profile-form .has-error select { border-color: #e5675d; }
+  :where(html:not([data-theme="light"])) .profile-page .profile-card { border: 1px solid var(--line); }
+  :where(html:not([data-theme="light"])) .profile-saved-notice { background: #1b3a2b; color: #8fd6b5; }
+  :where(html:not([data-theme="light"])) .profile-photo-panel { background: var(--raised); border-right: 1px solid var(--line); }
+  :where(html:not([data-theme="light"])) .profile-photo-preview { background: #1f2a24; }
+  :where(html:not([data-theme="light"])) .profile-photo-empty { background: radial-gradient(circle at 30% 20%, #2c2a1f, #1d2d24); }
+  :where(html:not([data-theme="light"])) .profile-photo-empty > span { color: #9fd8bd; }
+  :where(html:not([data-theme="light"])) .profile-photo-empty p { color: #a3b6aa; }
+  :where(html:not([data-theme="light"])) .profile-preview-label { background: rgb(20 28 24 / 88%); color: #9fd8bd; }
+  :where(html:not([data-theme="light"])) .profile-photo-picker { border: 1px dashed #4d6156; background: var(--surface); }
+  :where(html:not([data-theme="light"])) .profile-photo-picker label { color: #9fd8bd; }
+  :where(html:not([data-theme="light"])) .profile-photo-picker:hover { background: var(--raised); }
+  :where(html:not([data-theme="light"])) .profile-photo-cancel { color: #a3b6aa; }
+  :where(html:not([data-theme="light"])) .profile-photo-filename { color: #9fd8bd; }
+  :where(html:not([data-theme="light"])) .profile-page .profile-details div { border: 1px solid var(--line); background: var(--raised); }
+  :where(html:not([data-theme="light"])) .choice { border: 1px solid var(--line); background: var(--raised); }
+  :where(html:not([data-theme="light"])) .choice:hover { border-color: #4d6156; }
+  :where(html:not([data-theme="light"])) .choice.is-disabled:hover { border-color: var(--line); }
+  :where(html:not([data-theme="light"])) .choice-field.has-error .choice { border-color: #7a3530; }
+  :where(html:not([data-theme="light"])) .companion-privacy { background: #302b1d; }
+  :where(html:not([data-theme="light"])) .companion-remove { border-top: 1px solid var(--line); }
+  :where(html:not([data-theme="light"])) .companion-remove-btn { border: 1px solid #7a3530; background: var(--surface); color: #f4a9a3; }
+  :where(html:not([data-theme="light"])) .companion-remove-btn:hover { background: #3b1f1d; }
+  :where(html:not([data-theme="light"])) .profile-manage-row { border: 1px solid var(--line); background: var(--raised); }
+  :where(html:not([data-theme="light"])) .profile-delete { border-top: 1px solid var(--line); }
+  :where(html:not([data-theme="light"])) .profile-delete summary { color: #f4a9a3; }
+  :where(html:not([data-theme="light"])) .companion-overview { border: 1px solid var(--line); background: var(--surface); }
+  :where(html:not([data-theme="light"])) .companion-card { border: 1px solid var(--line); background: var(--raised); }
+  :where(html:not([data-theme="light"])) .companion-status.is-active { background: #1b3a2b; color: #8fd6b5; }
+  :where(html:not([data-theme="light"])) .companion-status.is-setup { background: #302b1d; color: #e0cc94; }
+  :where(html:not([data-theme="light"])) .companion-status.is-paused { background: #272f2b; color: #b3bcb6; }
+  :where(html:not([data-theme="light"])) .discovery-search input { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .discovery-search input:hover { border-color: #43544b; }
+  :where(html:not([data-theme="light"])) .discovery-card { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .discovery-card:hover { border-color: #43544b; }
+  :where(html:not([data-theme="light"])) .discovery-avatar { box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--join-line); }
+  :where(html:not([data-theme="light"])) .discovery-card-actions { border-top: 1px solid var(--line); }
+  :where(html:not([data-theme="light"])) .discovery-empty { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .connections-empty { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .thread-like { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .thread-confirm summary { color: #f4a9a3; }
+  :where(html:not([data-theme="light"])) .thread-confirm[open] form { border: 1px solid #7a3530; background: #3b1f1d; }
+  :where(html:not([data-theme="light"])) .thread-confirm p { color: #f4a9a3; }
+  :where(html:not([data-theme="light"])) .thread-reply-form textarea, :where(html:not([data-theme="light"])) .thread-form input, :where(html:not([data-theme="light"])) .thread-form select, :where(html:not([data-theme="light"])) .thread-form textarea { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .thread-form .has-error input, :where(html:not([data-theme="light"])) .thread-form .has-error select, :where(html:not([data-theme="light"])) .thread-form .has-error textarea, :where(html:not([data-theme="light"])) .thread-reply-form textarea[aria-invalid="true"] { border-color: #e5675d; }
+  :where(html:not([data-theme="light"])) .legal-card { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .join-demo { background: var(--raised); }
+  :where(html:not([data-theme="light"])) .dating-match-banner { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .dating-match-banner p { color: var(--on-fill-soft); }
+  :where(html:not([data-theme="light"])) .dating-matches { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .dating-match-initials { color: var(--on-fill-soft); }
+  :where(html:not([data-theme="light"])) .dm-conversations, :where(html:not([data-theme="light"])) .dm-friends { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .dm-unread-badge { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .dm-friend-link:hover .dm-friend-action { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .dm-thread { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .dm-message-mine .dm-message-body { background: var(--fill-green); }
+  :where(html:not([data-theme="light"])) .dm-compose { background: var(--surface); }
+  :where(html:not([data-theme="light"])) .dm-compose-fields textarea[aria-invalid="true"] { border-color: #e5675d; }
   @media (max-width: 900px) {
-    .finder-mode-tab.is-active { background: var(--fill-green); }
-    .finder-icon-btn { background: var(--surface); }
-    .finder-icon-btn-primary { background: var(--fill-green); }
-    .app-bottomnav { background: var(--surface); }
-    .profile-photo-panel { border-bottom: 1px solid var(--line); }
+    :where(html:not([data-theme="light"])) .finder-mode-tab.is-active { background: var(--fill-green); }
+    :where(html:not([data-theme="light"])) .finder-icon-btn { background: var(--surface); }
+    :where(html:not([data-theme="light"])) .finder-icon-btn-primary { background: var(--fill-green); }
+    :where(html:not([data-theme="light"])) .app-bottomnav { background: var(--surface); }
+    :where(html:not([data-theme="light"])) .profile-photo-panel { border-bottom: 1px solid var(--line); }
   }
+}
+
+/* The student picked Dark */
+html[data-theme="dark"] {
+    --ink: #e3ebe6;
+    --muted: #9fb0a6;
+    --line: #2c3933;
+    --bg: #0f1512;
+    --surface: #18211c;
+    --raised: #1d2722;
+    --gold-light: #2c281b;
+    --green: #6fcda3;
+    --green-dark: #8fd6b5;
+
+    --join-bg: #0f1512;
+    --join-green: #6fcda3;
+    --join-green-deep: #0b3a2c;
+    --join-ink: #e3ebe6;
+    --join-muted: #9fb0a6;
+    --join-gold: #cdb57a;
+    --join-line: #2c3933;
+    --join-mint: #1b3027;
+
+    /* Brand green behind white text */
+    --fill-green: #1d7a57;
+    --fill-green-deep: #145a40;
+    /* Soft text on deep green panels */
+    --on-fill-soft: #cfe6d9;
+    color-scheme: dark;
+}
+
+/* Icons are drawn in dark green; lighten them so they show on dark surfaces.
+   :where() keeps this at zero specificity, so icon filters in styles.css win. */
+:where(html[data-theme="dark"] img[src^="/assets/"][src$=".svg"]:not([src*="white"]):not([src*="brand"])) {
+  filter: brightness(2.1) saturate(0.85);
+}
+
+:where(html[data-theme="dark"]) .site-header { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .btn { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .btn:hover { background: var(--fill-green-deep); }
+:where(html[data-theme="dark"]) .badge { color: #e0cc94; }
+:where(html[data-theme="dark"]) .field.has-error input { border-color: #e5675d; }
+:where(html[data-theme="dark"]) .alert-error { background: #3b1f1d; color: #f4a9a3; border: 1px solid #7a3530; }
+:where(html[data-theme="dark"]) .alert-info { border: 1px solid #4a4230; }
+:where(html[data-theme="dark"]) .join-brand { color: var(--join-green); }
+:where(html[data-theme="dark"]) .join-brand-emblem { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .join-btn-primary { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .join-invite-lede { color: var(--on-fill-soft); }
+:where(html[data-theme="dark"]) .join-feature-body { color: var(--on-fill-soft); }
+:where(html[data-theme="dark"]) .join-assurance { color: var(--on-fill-soft); }
+:where(html[data-theme="dark"]) .join-progress-active { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .join-input-wrap input { background: var(--surface); }
+:where(html[data-theme="dark"]) .join-field.has-error .join-input-wrap input { border-color: #e5675d; }
+:where(html[data-theme="dark"]) .app-brand { color: var(--join-green); }
+:where(html[data-theme="dark"]) .app-brand-emblem { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .app-topnav { background: var(--surface); }
+:where(html[data-theme="dark"]) .app-avatar { background: #302b1d; }
+:where(html[data-theme="dark"]) .finder-sidebar-link.is-active { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .finder-chip.is-active { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .finder-card { background: var(--surface); }
+:where(html[data-theme="dark"]) .finder-card-initials { color: var(--on-fill-soft); }
+:where(html[data-theme="dark"]) .finder-photo-progress span.is-on { background: var(--surface); }
+:where(html[data-theme="dark"]) .finder-hangout { background: #302b1d; }
+:where(html[data-theme="dark"]) .finder-btn-primary { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .match-card { background: var(--surface); }
+:where(html[data-theme="dark"]) .match-stat-icon { background: var(--surface); }
+:where(html[data-theme="dark"]) .finder-search input { background: var(--surface); }
+:where(html[data-theme="dark"]) .match-initials { color: var(--on-fill-soft); }
+:where(html[data-theme="dark"]) .match-empty { background: var(--surface); }
+:where(html[data-theme="dark"]) .profile-card { background: var(--surface); }
+:where(html[data-theme="dark"]) .profile-hangouts li { background: #302b1d; }
+:where(html[data-theme="dark"]) .threads-sidebar .finder-sidebar-link.is-active, :where(html[data-theme="dark"]) .friends-sidebar .finder-sidebar-link.is-active { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .thread-card { background: var(--surface); }
+:where(html[data-theme="dark"]) .thread-create { background: var(--surface); }
+:where(html[data-theme="dark"]) .friends-search { background: var(--surface); }
+:where(html[data-theme="dark"]) .friend-row { background: var(--surface); }
+:where(html[data-theme="dark"]) .home-lede { color: var(--on-fill-soft); }
+:where(html[data-theme="dark"]) .home-card { background: var(--surface); }
+:where(html[data-theme="dark"]) .home-card-icon-dark { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .error-card { background: var(--surface); }
+:where(html[data-theme="dark"]) .profile-form .has-error select { border-color: #e5675d; }
+:where(html[data-theme="dark"]) .profile-page .profile-card { border: 1px solid var(--line); }
+:where(html[data-theme="dark"]) .profile-saved-notice { background: #1b3a2b; color: #8fd6b5; }
+:where(html[data-theme="dark"]) .profile-photo-panel { background: var(--raised); border-right: 1px solid var(--line); }
+:where(html[data-theme="dark"]) .profile-photo-preview { background: #1f2a24; }
+:where(html[data-theme="dark"]) .profile-photo-empty { background: radial-gradient(circle at 30% 20%, #2c2a1f, #1d2d24); }
+:where(html[data-theme="dark"]) .profile-photo-empty > span { color: #9fd8bd; }
+:where(html[data-theme="dark"]) .profile-photo-empty p { color: #a3b6aa; }
+:where(html[data-theme="dark"]) .profile-preview-label { background: rgb(20 28 24 / 88%); color: #9fd8bd; }
+:where(html[data-theme="dark"]) .profile-photo-picker { border: 1px dashed #4d6156; background: var(--surface); }
+:where(html[data-theme="dark"]) .profile-photo-picker label { color: #9fd8bd; }
+:where(html[data-theme="dark"]) .profile-photo-picker:hover { background: var(--raised); }
+:where(html[data-theme="dark"]) .profile-photo-cancel { color: #a3b6aa; }
+:where(html[data-theme="dark"]) .profile-photo-filename { color: #9fd8bd; }
+:where(html[data-theme="dark"]) .profile-page .profile-details div { border: 1px solid var(--line); background: var(--raised); }
+:where(html[data-theme="dark"]) .choice { border: 1px solid var(--line); background: var(--raised); }
+:where(html[data-theme="dark"]) .choice:hover { border-color: #4d6156; }
+:where(html[data-theme="dark"]) .choice.is-disabled:hover { border-color: var(--line); }
+:where(html[data-theme="dark"]) .choice-field.has-error .choice { border-color: #7a3530; }
+:where(html[data-theme="dark"]) .companion-privacy { background: #302b1d; }
+:where(html[data-theme="dark"]) .companion-remove { border-top: 1px solid var(--line); }
+:where(html[data-theme="dark"]) .companion-remove-btn { border: 1px solid #7a3530; background: var(--surface); color: #f4a9a3; }
+:where(html[data-theme="dark"]) .companion-remove-btn:hover { background: #3b1f1d; }
+:where(html[data-theme="dark"]) .profile-manage-row { border: 1px solid var(--line); background: var(--raised); }
+:where(html[data-theme="dark"]) .profile-delete { border-top: 1px solid var(--line); }
+:where(html[data-theme="dark"]) .profile-delete summary { color: #f4a9a3; }
+:where(html[data-theme="dark"]) .companion-overview { border: 1px solid var(--line); background: var(--surface); }
+:where(html[data-theme="dark"]) .companion-card { border: 1px solid var(--line); background: var(--raised); }
+:where(html[data-theme="dark"]) .companion-status.is-active { background: #1b3a2b; color: #8fd6b5; }
+:where(html[data-theme="dark"]) .companion-status.is-setup { background: #302b1d; color: #e0cc94; }
+:where(html[data-theme="dark"]) .companion-status.is-paused { background: #272f2b; color: #b3bcb6; }
+:where(html[data-theme="dark"]) .discovery-search input { background: var(--surface); }
+:where(html[data-theme="dark"]) .discovery-search input:hover { border-color: #43544b; }
+:where(html[data-theme="dark"]) .discovery-card { background: var(--surface); }
+:where(html[data-theme="dark"]) .discovery-card:hover { border-color: #43544b; }
+:where(html[data-theme="dark"]) .discovery-avatar { box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--join-line); }
+:where(html[data-theme="dark"]) .discovery-card-actions { border-top: 1px solid var(--line); }
+:where(html[data-theme="dark"]) .discovery-empty { background: var(--surface); }
+:where(html[data-theme="dark"]) .connections-empty { background: var(--surface); }
+:where(html[data-theme="dark"]) .thread-like { background: var(--surface); }
+:where(html[data-theme="dark"]) .thread-confirm summary { color: #f4a9a3; }
+:where(html[data-theme="dark"]) .thread-confirm[open] form { border: 1px solid #7a3530; background: #3b1f1d; }
+:where(html[data-theme="dark"]) .thread-confirm p { color: #f4a9a3; }
+:where(html[data-theme="dark"]) .thread-reply-form textarea, :where(html[data-theme="dark"]) .thread-form input, :where(html[data-theme="dark"]) .thread-form select, :where(html[data-theme="dark"]) .thread-form textarea { background: var(--surface); }
+:where(html[data-theme="dark"]) .thread-form .has-error input, :where(html[data-theme="dark"]) .thread-form .has-error select, :where(html[data-theme="dark"]) .thread-form .has-error textarea, :where(html[data-theme="dark"]) .thread-reply-form textarea[aria-invalid="true"] { border-color: #e5675d; }
+:where(html[data-theme="dark"]) .legal-card { background: var(--surface); }
+:where(html[data-theme="dark"]) .join-demo { background: var(--raised); }
+:where(html[data-theme="dark"]) .dating-match-banner { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .dating-match-banner p { color: var(--on-fill-soft); }
+:where(html[data-theme="dark"]) .dating-matches { background: var(--surface); }
+:where(html[data-theme="dark"]) .dating-match-initials { color: var(--on-fill-soft); }
+:where(html[data-theme="dark"]) .dm-conversations, :where(html[data-theme="dark"]) .dm-friends { background: var(--surface); }
+:where(html[data-theme="dark"]) .dm-unread-badge { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .dm-friend-link:hover .dm-friend-action { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .dm-thread { background: var(--surface); }
+:where(html[data-theme="dark"]) .dm-message-mine .dm-message-body { background: var(--fill-green); }
+:where(html[data-theme="dark"]) .dm-compose { background: var(--surface); }
+:where(html[data-theme="dark"]) .dm-compose-fields textarea[aria-invalid="true"] { border-color: #e5675d; }
+@media (max-width: 900px) {
+  :where(html[data-theme="dark"]) .finder-mode-tab.is-active { background: var(--fill-green); }
+  :where(html[data-theme="dark"]) .finder-icon-btn { background: var(--surface); }
+  :where(html[data-theme="dark"]) .finder-icon-btn-primary { background: var(--fill-green); }
+  :where(html[data-theme="dark"]) .app-bottomnav { background: var(--surface); }
+  :where(html[data-theme="dark"]) .profile-photo-panel { border-bottom: 1px solid var(--line); }
 }

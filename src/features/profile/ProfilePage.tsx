@@ -12,6 +12,7 @@ import {
 } from "./profile.js";
 import type { Profile } from "./profile.js";
 import { MAJOR_OPTIONS, MAJORS_SOURCE } from "./majors.js";
+import { THEME_OPTIONS, isTheme, type Theme } from "./theme.js";
 
 const fields = [
   {
@@ -143,6 +144,45 @@ function ManageProfile({
           </button>
         </form>
       </details>
+    </section>
+  );
+}
+
+/** Light, dark, or follow the device. Saved to the account (POST /profile/theme). */
+function ThemeSetting({ theme }: { theme: Theme }) {
+  return (
+    <section
+      className="companion-overview profile-theme"
+      aria-labelledby="theme-title"
+    >
+      <div>
+        <p className="finder-bond-label">APPEARANCE</p>
+        <h2 id="theme-title">Theme</h2>
+      </div>
+      <form method="post" action="/profile/theme" className="profile-theme-form">
+        <fieldset className="field choice-field">
+          <legend className="sr-only">Color theme</legend>
+          <div className="choice-grid profile-theme-grid">
+            {THEME_OPTIONS.map((option) => (
+              <label key={option.value} className="choice choice-card">
+                <input
+                  type="radio"
+                  name="theme"
+                  value={option.value}
+                  defaultChecked={option.value === theme}
+                />
+                <span className="choice-text">
+                  <span className="choice-label">{option.label}</span>
+                  <span className="choice-description">{option.description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <button type="submit" className="finder-btn finder-btn-primary">
+          Save theme
+        </button>
+      </form>
     </section>
   );
 }
@@ -491,6 +531,9 @@ export default function ProfilePageView({
               username={user?.username ?? ""}
               error={errors.delete}
             />
+          )}
+          {!editingProfile && (
+            <ThemeSetting theme={isTheme(user?.theme) ? user.theme : "system"} />
           )}
         </main>
       </div>
