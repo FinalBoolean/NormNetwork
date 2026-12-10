@@ -5,6 +5,7 @@ import { orderedPair } from "../friends/queries.js";
 import { PHOTO_URL } from "../profile/photo.js";
 import { sharedWith, type PrivacySettings, type Viewer } from "../profile/privacy.js";
 import { timeAgo } from "../threads/queries.js";
+import { matchedProfileIds } from "../finder/dating/queries.js";
 import {
   MESSAGE_BODY_MAX,
   MESSAGES_PAGE_SIZE,
@@ -25,7 +26,7 @@ export type PersonRow = MessagePerson & { paused: boolean };
 const CANNOT_SEND = {
   viewerPaused: "Resume your profile to send messages.",
   otherPaused: "This student has paused their profile.",
-  notFriends: "You can only message friends.",
+  notFriends: "You can only message friends and dating matches.",
 } as const;
 
 // ---------- Validation ----------
@@ -113,20 +114,38 @@ async function friendIds(db: Db, profileId: number) {
   return new Set(rows.map((row) => (row.profile_a_id === profileId ? row.profile_b_id : row.profile_a_id)));
 }
 
-/** The viewer's own profile (for privacy checks and pausing), with their friends. */
+/**
+ * The viewer's own profile (for privacy checks and pausing), their friends,
+ * and everyone they may message: friends plus dating matches. Matches are
+ * kept out of `viewer.friendProfileIds`, so they don't unlock friends-only
+ * profile details.
+ */
 async function viewerOf(db: Db, profileId: number) {
-  const [own, friends] = await Promise.all([
+  const [own, friends, matches] = await Promise.all([
     db.selectFrom("profiles").select(["user_id", "paused"]).where("id", "=", profileId).executeTakeFirst(),
     friendIds(db, profileId),
+    matchedProfileIds(db, profileId),
   ]);
   const viewer: Viewer = { userId: own?.user_id ?? -1, friendProfileIds: friends };
-  return { viewer, paused: own?.paused ?? false };
+  return { viewer, paused: own?.paused ?? false, matches, contacts: new Set([...friends, ...matches]) };
 }
 
-function sendStatus(viewerPaused: boolean, other: { profileId: number; paused: boolean }, friends: ReadonlySet<number>) {
+/** True when the two profiles are friends or a dating match. */
+async function canMessage(db: Db, profileId: number, otherProfileId: number) {
+  const [a, b] = orderedPair(profileId, otherProfileId);
+  const friend = await db
+    .selectFrom("friends")
+    .select("profile_a_id")
+    .where("profile_a_id", "=", a)
+    .where("profile_b_id", "=", b)
+    .executeTakeFirst();
+  return Boolean(friend) || (await matchedProfileIds(db, profileId)).has(otherProfileId);
+}
+
+function sendStatus(viewerPaused: boolean, other: { profileId: number; paused: boolean }, contacts: ReadonlySet<number>) {
   if (viewerPaused) return { canSend: false, reason: CANNOT_SEND.viewerPaused };
-  // Friendship first: only friends may learn that a profile is paused.
-  if (!friends.has(other.profileId)) return { canSend: false, reason: CANNOT_SEND.notFriends };
+  // Friendship or a match first: only they may learn that a profile is paused.
+  if (!contacts.has(other.profileId)) return { canSend: false, reason: CANNOT_SEND.notFriends };
   if (other.paused) return { canSend: false, reason: CANNOT_SEND.otherPaused };
   return { canSend: true, reason: null };
 }
@@ -156,7 +175,7 @@ function unreadByConversation(db: Db, profileId: number) {
 }
 
 export async function listConversations(db: Db, profileId: number): Promise<MessagesInboxData> {
-  const [{ viewer, paused }, conversations] = await Promise.all([
+  const [{ viewer, paused, matches, contacts }, conversations] = await Promise.all([
     viewerOf(db, profileId),
     db
       .selectFrom("conversations")
@@ -170,7 +189,7 @@ export async function listConversations(db: Db, profileId: number): Promise<Mess
     row.profile_a_id === profileId ? row.profile_b_id : row.profile_a_id;
   const conversationIds = conversations.map((row) => row.id);
   const talkedTo = new Set(conversations.map(otherOf));
-  const personIds = [...new Set([...talkedTo, ...viewer.friendProfileIds])];
+  const personIds = [...new Set([...talkedTo, ...contacts])];
 
   const [personRows, lastRows, unreadRows] = await Promise.all([
     personIds.length ? people(db).where("profiles.id", "in", personIds).execute() : Promise.resolve([]),
@@ -203,21 +222,24 @@ export async function listConversations(db: Db, profileId: number): Promise<Mess
       with: toPerson(person),
       lastMessage: last ? presentMessage(last, profileId, now) : null,
       unread: unread.get(row.id) ?? 0,
-      canSend: sendStatus(paused, person, viewer.friendProfileIds).canSend,
+      canSend: sendStatus(paused, person, contacts).canSend,
     });
   }
 
-  const friends = [...viewer.friendProfileIds]
-    .filter((id) => !talkedTo.has(id))
-    .map((id) => persons.get(id))
-    .filter((person): person is PersonRow => !!person && !person.paused)
-    .sort((a, b) => a.username.localeCompare(b.username) || a.profileId - b.profileId)
-    .map(toPerson);
+  const notYetMessaged = (ids: Iterable<number>) =>
+    [...ids]
+      .filter((id) => !talkedTo.has(id))
+      .map((id) => persons.get(id))
+      .filter((person): person is PersonRow => !!person && !person.paused)
+      .sort((a, b) => a.username.localeCompare(b.username) || a.profileId - b.profileId)
+      .map(toPerson);
 
   return {
     hasProfile: true,
     conversations: summaries,
-    friends,
+    friends: notYetMessaged(viewer.friendProfileIds),
+    // Friends who are also matches are listed once, as friends.
+    matches: notYetMessaged([...matches].filter((id) => !viewer.friendProfileIds.has(id))),
     totalUnread: summaries.reduce((sum, summary) => sum + summary.unread, 0),
   };
 }
@@ -236,8 +258,8 @@ async function messagingStatus(
   viewerProfileId: number,
   other: PersonRow,
 ): Promise<{ canSend: boolean; reason: string | null }> {
-  const { paused, viewer } = await viewerOf(db, viewerProfileId);
-  return sendStatus(paused, other, viewer.friendProfileIds);
+  const { paused, contacts } = await viewerOf(db, viewerProfileId);
+  return sendStatus(paused, other, contacts);
 }
 
 function findConversation(db: Db, viewerProfileId: number, otherProfileId: number) {
@@ -253,21 +275,16 @@ function findConversation(db: Db, viewerProfileId: number, otherProfileId: numbe
 /**
  * Whether the viewer may open a conversation page with this student. A
  * private or paused profile stays hidden from strangers, like /users does:
- * only friends and students who already share a conversation see it.
+ * only friends, dating matches, and students who already share a
+ * conversation see it.
  */
 export async function canSee(db: Db, viewerProfileId: number, person: PersonRow): Promise<boolean> {
   if (person.profileHref !== null) return true;
-  const [a, b] = orderedPair(viewerProfileId, person.profileId);
-  const [friend, conversation] = await Promise.all([
-    db
-      .selectFrom("friends")
-      .select("profile_a_id")
-      .where("profile_a_id", "=", a)
-      .where("profile_b_id", "=", b)
-      .executeTakeFirst(),
+  const [contact, conversation] = await Promise.all([
+    canMessage(db, viewerProfileId, person.profileId),
     findConversation(db, viewerProfileId, person.profileId),
   ]);
-  return Boolean(friend || conversation);
+  return Boolean(contact || conversation);
 }
 
 /** Raises the viewer's read marker to `messageId`; never moves it back. */
@@ -359,14 +376,9 @@ export async function sendMessage(
     const { own, other } = await lockProfiles(trx, viewerProfileId, otherProfileId);
     if (own.paused) throw new HttpError(409, CANNOT_SEND.viewerPaused);
     const [a, b] = orderedPair(viewerProfileId, otherProfileId);
-    const friends = await trx
-      .selectFrom("friends")
-      .select("profile_a_id")
-      .where("profile_a_id", "=", a)
-      .where("profile_b_id", "=", b)
-      .executeTakeFirst();
-    if (!friends) throw new HttpError(403, CANNOT_SEND.notFriends);
-    // Checked after friendship, so strangers can't tell a paused profile exists.
+    if (!(await canMessage(trx, viewerProfileId, otherProfileId)))
+      throw new HttpError(403, CANNOT_SEND.notFriends);
+    // Checked after friendship or a match, so strangers can't tell a paused profile exists.
     if (other.paused) throw new HttpError(409, CANNOT_SEND.otherPaused);
 
     // One conversation per pair; the unique index settles two first messages at once.

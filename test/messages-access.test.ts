@@ -173,7 +173,7 @@ test("direct message access", async (t) => {
 
     await t.test("students without a profile see an empty inbox and can't open or send", async () => {
       const data = await inbox(noProfile);
-      assert.deepEqual(data, { hasProfile: false, conversations: [], friends: [], totalUnread: 0 });
+      assert.deepEqual(data, { hasProfile: false, conversations: [], friends: [], matches: [], totalUnread: 0 });
       const rendered = await page<{ messages: MessagesInboxData }>("/messages", noProfile.cookie);
       assert.equal(rendered.res.status, 200);
       assert.equal(rendered.data.messages.hasProfile, false);
@@ -225,21 +225,21 @@ test("direct message access", async (t) => {
       assert.equal(data.conversationId, null);
       assert.deepEqual(data.messages, []);
       assert.equal(data.canSend, false);
-      assert.equal(data.cannotSendReason, "You can only message friends.");
+      assert.equal(data.cannotSendReason, "You can only message friends and dating matches.");
 
       await expectError(
         await json(me.cookie, "/messages/dm_stranger", "POST", { body: "Hey" }),
         403,
-        "You can only message friends.",
+        "You can only message friends and dating matches.",
       );
       const formPost = await form(me.cookie, "/messages/dm_stranger", { body: "Hey" });
       assert.equal(formPost.status, 403);
-      assert.match(await formPost.text(), /You can only message friends/);
+      assert.match(await formPost.text(), /You can only message friends and dating matches/);
       // The other direction too.
       await expectError(
         await json(stranger.cookie, "/messages/dm_me", "POST", { body: "Hey" }),
         403,
-        "You can only message friends.",
+        "You can only message friends and dating matches.",
       );
       assert.equal(await conversationBetween(me, stranger), undefined);
       assert.equal(await messageCount(), 0);
@@ -247,7 +247,7 @@ test("direct message access", async (t) => {
       const rendered = await page<{ conversation: ConversationData }>("/messages/dm_stranger", me.cookie);
       assert.equal(rendered.res.status, 200);
       assert.equal(rendered.data.conversation.canSend, false);
-      assert.match(rendered.html, /You can only message friends/);
+      assert.match(rendered.html, /You can only message friends and dating matches/);
 
       // Strangers aren't offered as people to start a conversation with.
       const own = await inbox(me);
@@ -282,11 +282,11 @@ test("direct message access", async (t) => {
       const data = await conversation(me, "dm_lapsed");
       assert.deepEqual(data.messages.map((message) => message.body), ["See you around"]);
       assert.equal(data.canSend, false);
-      assert.equal(data.cannotSendReason, "You can only message friends.");
+      assert.equal(data.cannotSendReason, "You can only message friends and dating matches.");
       await expectError(
         await json(me.cookie, "/messages/dm_lapsed", "POST", { body: "Hello?" }),
         403,
-        "You can only message friends.",
+        "You can only message friends and dating matches.",
       );
       assert.equal((await form(me.cookie, "/messages/dm_lapsed", { body: "Hello?" })).status, 403);
       const summary = (await inbox(me)).conversations.find((row) => row.with.username === "dm_lapsed");
@@ -319,17 +319,17 @@ test("direct message access", async (t) => {
         assert.ok(data.conversationId);
         assert.deepEqual(data.messages.map((message) => message.body), ["Before", "Also before", "Still before"]);
         assert.equal(data.canSend, false);
-        assert.equal(data.cannotSendReason, "You can only message friends.");
+        assert.equal(data.cannotSendReason, "You can only message friends and dating matches.");
         await expectError(
           await json(viewer.cookie, `/messages/${other}`, "POST", { body: "After" }),
           403,
-          "You can only message friends.",
+          "You can only message friends and dating matches.",
         );
         assert.equal((await form(viewer.cookie, `/messages/${other}`, { body: "After" })).status, 403);
       }
       const rendered = await page<{ conversation: ConversationData }>("/messages/dm_ex", me.cookie);
       assert.match(rendered.html, /Also before/);
-      assert.match(rendered.html, /You can only message friends/);
+      assert.match(rendered.html, /You can only message friends and dating matches/);
 
       const summary = (await inbox(me)).conversations.find((row) => row.with.username === "dm_ex");
       assert.ok(summary);

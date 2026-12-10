@@ -1,5 +1,5 @@
-// Direct messages inbox (/messages): conversations with friends, newest activity first,
-// and friends the viewer hasn't messaged yet. Plain links only; no client script needed.
+// Direct messages inbox (/messages): conversations with friends and dating matches,
+// newest activity first, and friends and matches the viewer hasn't messaged yet. Plain links only; no client script needed.
 import type { PageProps } from "../../app/App.js";
 import { BottomNav, PolicyLinks, TopNav } from "../../app/AppShell.js";
 import {
@@ -13,6 +13,7 @@ const EMPTY_INBOX: MessagesInboxData = {
   hasProfile: false,
   conversations: [],
   friends: [],
+  matches: [],
   totalUnread: 0,
 };
 
@@ -98,7 +99,7 @@ function MessagesSidebar({ totalUnread }: { totalUnread: number }) {
         <Icon src="/assets/finder/campus-shield.svg" size={26} />
         <p className="finder-campus-title">Keep it Niner.</p>
         <p className="finder-campus-body">
-          Messages are only between friends. Be kind and look out for each other.
+          Messages are only between friends and dating matches. Be kind and look out for each other.
         </p>
       </div>
 
@@ -162,8 +163,8 @@ function FriendRow({ friend }: { friend: MessagePerson }) {
 export default function MessagesPage(props: PageProps) {
   const { currentUser: user, currentPath = "" } = props;
   const inbox = props.messages ?? EMPTY_INBOX;
-  const { hasProfile, conversations, friends, totalUnread } = inbox;
-  const noOneToMessage = !conversations.length && !friends.length;
+  const { hasProfile, conversations, friends, matches = [], totalUnread } = inbox;
+  const noOneToMessage = !conversations.length && !friends.length && !matches.length;
 
   return (
     <div className="app-shell finder-page">
@@ -179,7 +180,7 @@ export default function MessagesPage(props: PageProps) {
             <p className="finder-subhead">
               {totalUnread > 0
                 ? `You have ${plural(totalUnread, "unread message")}.`
-                : "Chat one-on-one with your friends."}
+                : "Chat one-on-one with your friends and matches."}
             </p>
           </header>
 
@@ -209,10 +210,23 @@ export default function MessagesPage(props: PageProps) {
                   </ul>
                 ) : (
                   <p className="dm-empty-text">
-                    No conversations yet. Pick a friend below to say hi.
+                    No conversations yet. Pick someone below to say hi.
                   </p>
                 )}
               </section>
+
+              {matches.length > 0 && (
+                <section className="dm-section" aria-labelledby="dm-matches-heading">
+                  <h2 id="dm-matches-heading" className="dm-section-title">
+                    Your dating matches
+                  </h2>
+                  <ul className="dm-friends">
+                    {matches.map((match) => (
+                      <FriendRow key={match.profileId} friend={match} />
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               <section className="dm-section" aria-labelledby="dm-friends-heading">
                 <h2 id="dm-friends-heading" className="dm-section-title">

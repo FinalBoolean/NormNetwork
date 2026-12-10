@@ -140,7 +140,7 @@ html[data-theme="light"] { color-scheme: light; }
   :where(html:not([data-theme="light"])) .dating-match-banner { background: var(--fill-green); }
   :where(html:not([data-theme="light"])) .dating-match-banner p { color: var(--on-fill-soft); }
   :where(html:not([data-theme="light"])) .dating-matches { background: var(--surface); }
-  :where(html:not([data-theme="light"])) .dating-match-photo .finder-card-img.person-avatar-placeholder { color: var(--on-fill-soft); }
+  :where(html:not([data-theme="light"])) .dating-match-initials { color: var(--on-fill-soft); }
   :where(html:not([data-theme="light"])) .dm-conversations, :where(html:not([data-theme="light"])) .dm-friends { background: var(--surface); }
   :where(html:not([data-theme="light"])) .dm-unread-badge { background: var(--fill-green); }
   :where(html:not([data-theme="light"])) .dm-friend-link:hover .dm-friend-action { background: var(--fill-green); }
@@ -285,7 +285,7 @@ html[data-theme="dark"] {
 :where(html[data-theme="dark"]) .dating-match-banner { background: var(--fill-green); }
 :where(html[data-theme="dark"]) .dating-match-banner p { color: var(--on-fill-soft); }
 :where(html[data-theme="dark"]) .dating-matches { background: var(--surface); }
-:where(html[data-theme="dark"]) .dating-match-photo .finder-card-img.person-avatar-placeholder { color: var(--on-fill-soft); }
+:where(html[data-theme="dark"]) .dating-match-initials { color: var(--on-fill-soft); }
 :where(html[data-theme="dark"]) .dm-conversations, :where(html[data-theme="dark"]) .dm-friends { background: var(--surface); }
 :where(html[data-theme="dark"]) .dm-unread-badge { background: var(--fill-green); }
 :where(html[data-theme="dark"]) .dm-friend-link:hover .dm-friend-action { background: var(--fill-green); }

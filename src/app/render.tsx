@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
 import { renderToString, renderToStaticMarkup } from "react-dom/server";
 
 import type { RequestHandler } from "express";
@@ -8,6 +11,22 @@ import { colorSchemeFor, isTheme } from "../features/profile/theme.js";
 import type { PageProps } from "./App.js";
 
 // Keep the existing route/status/redirect contract while replacing EJS with React.
+
+/**
+ * `/css/<file>?v=<content hash>`. public/ is cached for an hour in
+ * production, so without the hash a deploy can pair new markup with old CSS.
+ */
+function stylesheet(file: string): string {
+  try {
+    const css = readFileSync(new URL(`../../public/css/${file}`, import.meta.url));
+    return `/css/${file}?v=${createHash("sha256").update(css).digest("hex").slice(0, 10)}`;
+  } catch {
+    return `/css/${file}`;
+  }
+}
+
+const STYLES_HREF = stylesheet("styles.css");
+const DARK_HREF = stylesheet("dark.css");
 
 export function reactPages(clientScript?: string): RequestHandler {
   return (_req, res, next) => {
@@ -68,9 +87,9 @@ export function reactPages(clientScript?: string): RequestHandler {
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{`${props.title} - Norm's Network`}</title>
           <meta name="color-scheme" content={colorSchemeFor(theme)} />
-          <link rel="stylesheet" href="/css/styles.css" />
+          <link rel="stylesheet" href={STYLES_HREF} />
           {/* Dark mode: follows the device, or the theme chosen on /profile. Must load after styles.css. */}
-          <link rel="stylesheet" href="/css/dark.css" />
+          <link rel="stylesheet" href={DARK_HREF} />
         </head>,
       );
 

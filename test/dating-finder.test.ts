@@ -103,6 +103,14 @@ test("dating finder", async (t) => {
       headers: { cookie, accept: json ? "application/json" : "text/html" },
     });
   }
+  function sendMessage(cookie: string, username: string, body: string) {
+    return fetch(`${base}/messages/${username}`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { cookie, accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({ body }),
+    });
+  }
   async function finder(cookie: string) {
     const res = await get("/finder/dating", cookie);
     assert.equal(res.status, 200);
@@ -190,10 +198,36 @@ test("dating finder", async (t) => {
       assert.deepEqual(names((await finder(ben.cookie)).matches), ["date_alex"]);
     });
 
+    await t.test("matches can message each other", async () => {
+      const html = await (await get(`/finder/dating?matched=${ben.id}`, alex.cookie, false)).text();
+      assert.match(html, /href="\/messages\/date_ben"/);
+
+      const inbox = await (await get("/messages", alex.cookie)).json();
+      assert.deepEqual(names(inbox.matches), ["date_ben"]);
+      assert.deepEqual(inbox.friends, []);
+      assert.match(await (await get("/messages", alex.cookie, false)).text(), /Your dating matches/);
+
+      assert.equal((await sendMessage(alex.cookie, "date_ben", "hi ben")).status, 201);
+      const convo = await (await get("/messages/date_alex", ben.cookie)).json();
+      assert.equal(convo.canSend, true);
+      assert.equal((await sendMessage(ben.cookie, "date_alex", "hey!")).status, 201);
+      // Once they've talked, alex shows up as a conversation instead
+      assert.deepEqual((await (await get("/messages", alex.cookie)).json()).matches, []);
+
+      // Carl was passed on, so he's not a match
+      const blocked = await sendMessage(carl.cookie, "date_alex", "hello?");
+      assert.equal(blocked.status, 403);
+      assert.deepEqual(await blocked.json(), { error: "You can only message friends and dating matches." });
+    });
+
     await t.test("passing on a match unmatches", async () => {
       assert.equal((await post(`/finder/dating/${alex.id}/pass`, ben.cookie)).status, 200);
       assert.deepEqual((await finder(alex.cookie)).matches, []);
       assert.deepEqual((await finder(ben.cookie)).matches, []);
+      // The conversation stays, but neither can send anymore
+      const convo = await (await get("/messages/date_ben", alex.cookie)).json();
+      assert.equal(convo.canSend, false);
+      assert.equal((await sendMessage(alex.cookie, "date_ben", "wait")).status, 403);
     });
 
     await t.test("removing dating preferences erases likes and matches", async () => {
