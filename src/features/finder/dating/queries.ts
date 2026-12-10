@@ -262,6 +262,34 @@ export async function datingFinderData(
   };
 }
 
+/**
+ * Profile IDs of the students this profile is matched with: both liked each
+ * other and both still have Dating turned on. Matches may message each other.
+ */
+export async function matchedProfileIds(db: Db, profileId: number): Promise<Set<number>> {
+  const rows = await db
+    .selectFrom("profiles as me")
+    .innerJoin("dating_likes as mine", "mine.from_user_id", "me.user_id")
+    .innerJoin("dating_likes as theirs", (join) =>
+      join
+        .onRef("theirs.from_user_id", "=", "mine.to_user_id")
+        .onRef("theirs.to_user_id", "=", "mine.from_user_id"),
+    )
+    .innerJoin("profiles as them", "them.user_id", "mine.to_user_id")
+    .innerJoin("companion_types as my_ct", (join) =>
+      join.onRef("my_ct.user_id", "=", "me.user_id").on("my_ct.type", "=", "dating"),
+    )
+    .innerJoin("companion_types as their_ct", (join) =>
+      join.onRef("their_ct.user_id", "=", "them.user_id").on("their_ct.type", "=", "dating"),
+    )
+    .select("them.id")
+    .where("me.id", "=", profileId)
+    .where("mine.liked", "=", true)
+    .where("theirs.liked", "=", true)
+    .execute();
+  return new Set(rows.map((row) => row.id));
+}
+
 export type LikeResult =
   | { status: Exclude<DatingStatus, "ready"> }
   | { status: "not_found" }

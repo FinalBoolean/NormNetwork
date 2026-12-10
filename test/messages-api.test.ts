@@ -194,10 +194,10 @@ test("direct messages API", async (t) => {
       assert.equal(res.status, 200);
       const data = (await res.json()) as ConversationData;
       assert.equal(data.canSend, false);
-      assert.equal(data.cannotSendReason, "You can only message friends.");
+      assert.equal(data.cannotSendReason, "You can only message friends and dating matches.");
       const sent = await json(alice.cookie, `/messages/${stranger.user.username}`, "POST", { body: "Hello?" });
       assert.equal(sent.status, 403);
-      assert.deepEqual(await sent.json(), { error: "You can only message friends." });
+      assert.deepEqual(await sent.json(), { error: "You can only message friends and dating matches." });
     });
 
     await t.test("GET /messages answers MessagesInboxData", async () => {
@@ -206,7 +206,7 @@ test("direct messages API", async (t) => {
       const res = await json(bob.cookie, "/messages");
       assert.equal(res.status, 200);
       const data = (await res.json()) as MessagesInboxData;
-      assert.deepEqual(Object.keys(data).sort(), ["conversations", "friends", "hasProfile", "totalUnread"]);
+      assert.deepEqual(Object.keys(data).sort(), ["conversations", "friends", "hasProfile", "matches", "totalUnread"]);
       assert.equal(data.hasProfile, true);
       assert.equal(typeof data.totalUnread, "number");
       assert.equal(data.conversations.length, 1);
@@ -234,7 +234,7 @@ test("direct messages API", async (t) => {
     await t.test("an inbox without a profile has hasProfile false", async () => {
       const res = await json(noProfile.cookie, "/messages");
       assert.equal(res.status, 200);
-      assert.deepEqual(await res.json(), { hasProfile: false, conversations: [], friends: [], totalUnread: 0 });
+      assert.deepEqual(await res.json(), { hasProfile: false, conversations: [], friends: [], matches: [], totalUnread: 0 });
       const other = await json(noProfile.cookie, `/messages/${alice.user.username}`);
       assert.equal(other.status, 409);
       assert.deepEqual(await other.json(), { error: "Create your profile before sending messages." });

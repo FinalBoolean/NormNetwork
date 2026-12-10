@@ -1,4 +1,4 @@
-// Direct messages between friends. Shared types for the routes, queries, and pages.
+// Direct messages between friends and dating matches. Shared types for the routes, queries, and pages.
 // Tables: conversations, messages (migration 023)
 
 /** Longest message, in characters after trimming. Checked by migration 023 too. */
@@ -42,6 +42,8 @@ export interface MessagesInboxData {
   conversations: ConversationSummary[];
   /** Friends the viewer has no conversation with yet, to start one. Sorted by username. */
   friends: MessagePerson[];
+  /** Dating matches (who aren't also friends) the viewer has no conversation with yet. Sorted by username. */
+  matches: MessagePerson[];
   totalUnread: number;
 }
 

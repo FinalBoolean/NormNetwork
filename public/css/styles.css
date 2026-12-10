@@ -2976,22 +2976,28 @@ a.app-signed-name:hover { text-decoration: underline; }
 }
 .dating-match-person:hover { text-decoration: underline; }
 .dating-match-photo {
-  position: relative;
   width: 44px;
   height: 44px;
   flex-shrink: 0;
   border-radius: 100px;
-  overflow: hidden;
+  object-fit: cover;
   background: var(--join-green-deep);
 }
-.dating-match-photo .finder-card-img.person-avatar-placeholder {
-  display: flex;
+.dating-match-initials {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 15px;
-  letter-spacing: 0;
   color: var(--join-mint);
 }
+.dating-match-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.dating-match-banner .dating-match-actions { flex: 0 0 auto; flex-wrap: wrap; }
+.dating-message-btn { height: 38px; padding: 0 16px; font-size: 14px; }
 .dating-unmatch {
   background: transparent;
   border: 0;
